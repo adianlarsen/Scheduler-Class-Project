@@ -1,65 +1,89 @@
 using System.Net.Http;
+using System.Text.Json;
 using GroupSchedulerApp.Models;
 
 namespace GroupSchedulerApp.Importers;
 
-// Imports course names and identifiers from Canvas.
+// Imports course names, identifiers, and course codes from Canvas.
 //
 // INTENDED FLOW:
-// 1. The backend calls GetCoursesAsync after Canvas access is configured.
-// 2. The frontend displays the returned courses.
-// 3. The user selects courses and enters class meeting days/times.
-// 4. The backend converts those entries into schedule busy blocks.
-// 5. The backend saves the schedule using JsonDataStore.
+// 1. The backend configures an HttpClient with the Canvas URL and access token.
+// 2. The backend calls GetCoursesAsync to retrieve the user's courses.
+// 3. The frontend displays the returned courses.
+// 4. The user selects courses and enters class meeting days and times.
+// 5. The backend converts those entries into schedule busy blocks.
+// 6. The backend saves the schedule using JsonDataStore.
 //
 // RESPONSIBILITIES:
 // This importer retrieves course information only.
 // It does not determine class times, create busy blocks, or save data.
 //
+// USAGE:
+// Supply an HttpClient configured with the Canvas base URL and
+// the user's access token in the Authorization header.
+// Never hardcode access tokens or save them in scheduler.json.
+//
 // STATUS:
-// Starter code only. The Canvas request and response parsing are not
-// implemented yet. Token configuration will be added separately.
+// Basic course retrieval and JSON parsing are implemented.
+// Token configuration, pagination, and frontend integration
+// still need to be completed.
 public class CanvasImporter
 {
     private readonly HttpClient _httpClient;
 
-    // The backend supplies HttpClient when registering this importer.
-    // Reuse this client rather than creating a new one per request.
+    // Constructor receives an HttpClient from the backend.
+    // Reusing this client avoids creating a new client for every request.
     public CanvasImporter(HttpClient httpClient)
     {
         _httpClient = httpClient
             ?? throw new ArgumentNullException(nameof(httpClient));
     }
 
-    // Returns courses available to the connected Canvas user.
+    // Retrieves the courses available to the connected Canvas user.
     //
-    // The frontend should allow the user to choose which courses belong
-    // in their schedule. Importing a course does not imply attendance
-    // at any particular time.
+    // Returns a list of CanvasCourse objects containing course IDs,
+    // course names, and course codes.
     //
-    // Cancellation lets the backend stop a request that is no longer needed.
-    public Task<List<CanvasCourse>> GetCoursesAsync(
+    // The cancellation token allows the backend to cancel the request
+    // if it is no longer needed.
+    public async Task<List<CanvasCourse>> GetCoursesAsync(
         CancellationToken cancellationToken = default)
     {
+        // Check whether cancellation has already been requested.
         cancellationToken.ThrowIfCancellationRequested();
 
-        // TODO: Obtain the Canvas site URL and access token securely.
-        // Never hardcode tokens or save them in scheduler.json.
+        // Send a GET request to the Canvas courses endpoint.
+        using var response = await _httpClient.GetAsync(
+            "api/v1/courses", cancellationToken);
 
-        // TODO: Use _httpClient to request the user's Canvas courses.
-        // Send authorization with each request for the correct user.
+        // Throw an exception if the request was unsuccessful.
+        // This prevents failed requests from being treated as empty lists.
+        response.EnsureSuccessStatusCode();
 
-        // TODO: Follow Canvas pagination so all courses are retrieved.
-        // Only send credentials to the configured, trusted Canvas site.
+        // Read the JSON response returned by Canvas.
+        string json = await response.Content.ReadAsStringAsync(
+            cancellationToken);
 
-        // TODO: Handle authentication errors and unsuccessful responses.
-        // A failed import must not be treated as an empty course list.
+        // Parse the JSON so individual course properties can be accessed.
+        using var document = JsonDocument.Parse(json);
 
-        // TODO: Map Canvas course IDs, names, and course codes into
-        // CanvasCourse objects. Do not infer class meeting times.
+        // Create a list to store the imported courses.
+        var courses = new List<CanvasCourse>();
 
-        // Throw until implemented so callers know this is unfinished.
-        throw new NotImplementedException(
-            "Canvas course importing has not been implemented yet.");
+        // Iterate through each course in the JSON response.
+        foreach (var course in document.RootElement.EnumerateArray())
+        {
+            // Convert the JSON properties into a CanvasCourse object
+            // and add it to the list of imported courses.
+            courses.Add(new CanvasCourse
+            {
+                CanvasCourseId = course.GetProperty("id").GetInt64(),
+                Name = course.GetProperty("name").GetString() ?? "",
+                CourseCode = course.GetProperty("course_code").GetString() ?? ""
+            });
+        }
+
+        // Return the imported courses to the calling method.
+        return courses;
     }
 }
