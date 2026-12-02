@@ -9,6 +9,7 @@
   --dayRowColor:var(--calendarColor);
   --dayCardColor:#003fc6;
   --cardHoverBorder:#88aeff;
+  --calendarText:var(--cardHoverBorder)
 }
 body {
   width: 100vw;
@@ -76,20 +77,47 @@ main {
 .calendarRow{
   background-color: var(--dayRowColor);
   flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
   border-radius: 10px;
   display: flex;
   flex-direction: row;
   padding-top: 3px;
   padding-right: 3px;
 }
+.calendarWeek{
+  display: flex;
+  border-radius: 10px;
+  padding-right: 3px;
+}
 .dayCard{
   background-color: var(--dayCardColor);
   border-radius: 10px;
   flex-grow: 1;
+  flex-basis: 0;
   margin-left: 3px;
   border-style: solid;
   border-width: 3px;
   border-color: var(--dayCardColor);
+  display: flex;
+  flex-direction: column;
+  padding: 1px;
+  color: var(--calendarText);
+  text-wrap-mode: wrap;
+  overflow-wrap: anywhere;
+}
+.daySpacer{
+  color: transparent;
+  border-radius: 10px;
+  flex-grow: 1;
+  flex-basis: 0;
+  margin-left: 3px;
+  border-style: solid;
+  border-width: 3px;
+  border-color: transparent;
+  display: flex;
+  flex-direction: column;
+  padding: 1px;
 }
 .dayCard:hover{
   scale: 110%;
@@ -100,4 +128,18 @@ main {
   color: var(--navtext);
   text-align: center;
   padding-bottom: 5px;
+}
+
+.dayhead{
+  /* background-color: red; */
+}
+.daysOfWeek{
+  background-color: var(--dayCardColor);
+  border-radius: 10px;
+  flex-grow: 1;
+  flex-basis: 0;
+  text-align: center;
+  padding: 1px;
+  margin-left: 3px;
+  color: var(--calendarText);
 }
