@@ -58,7 +58,26 @@ public class CanvasImporter
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            using var response = await _httpClient.GetAsync(nextUrl, cancellationToken);
+            // Only follow pagination links belonging to the configured Canvas server.
+            var baseAddress = _httpClient.BaseAddress
+                ?? throw new InvalidOperationException(
+                    "Canvas base address is missing."
+                );
+
+            if (!Uri.TryCreate(baseAddress, nextUrl, out var requestUrl) ||
+                requestUrl.Scheme != baseAddress.Scheme ||
+                requestUrl.Host != baseAddress.Host ||
+                requestUrl.Port != baseAddress.Port)
+            {
+                throw new InvalidOperationException(
+                    "Canvas returned an invalid pagination URL."
+                );
+            }
+
+            using var response = await _httpClient.GetAsync(
+                requestUrl,
+                cancellationToken
+            );
 
             // Throw if the request failed, so an error is not treated as an empty list.
             response.EnsureSuccessStatusCode();

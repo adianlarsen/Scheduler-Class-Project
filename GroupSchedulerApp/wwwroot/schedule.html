@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
@@ -12,72 +13,136 @@
 </head>
 
 <body>
+
+    <!-- Main navigation -->
     <nav class="navbar" aria-label="Main navigation">
-        <a href="index.html" class="brand">Group Scheduler</a>
+
+        <a href="index.html" class="brand">
+            Group Scheduler
+        </a>
 
         <ul class="nav-links">
+
             <li><a href="index.html">Home</a></li>
             <li><a href="groups.html">Groups</a></li>
-            <li><a href="schedule.html" class="active"
-                   aria-current="page">My Schedule</a></li>
+
+            <li>
+                <a href="schedule.html"
+                   class="active"
+                   aria-current="page">
+                    My Schedule
+                </a>
+            </li>
+
             <li><a href="meetings.html">Meetings</a></li>
             <li><a href="tasks.html">Tasks</a></li>
             <li><a href="workSessions.html">Work Sessions</a></li>
+
         </ul>
+
     </nav>
 
     <main class="container">
 
         <header class="page-header">
+
             <h1>My Schedule</h1>
-            <p>Enter your commitments to help your group find free time.</p>
+
+            <p>
+                Enter your commitments to help your group
+                find available meeting times.
+            </p>
+
         </header>
 
+        <!-- Success and error messages -->
         <div id="message" class="message" role="status"></div>
 
+        <!-- Current scheduler user -->
         <section class="card section-spacing">
 
             <div class="form-group">
-                <label for="scheduleUserId">Your User ID</label>
+
+                <label for="scheduleUserId">
+                    Your Scheduler User ID
+                </label>
 
                 <input type="number"
                        id="scheduleUserId"
                        min="1"
                        required>
+
+                <small class="help-text">
+                    This is the user ID assigned by Group Scheduler.
+                </small>
+
             </div>
+
         </section>
 
         <div class="grid">
 
-            <!-- Canvas course retrieval -->
+            <!-- Canvas OAuth and course retrieval -->
             <section class="card">
+
                 <h2>Canvas Courses</h2>
 
-                <p>Retrieve courses from the configured Canvas account.</p>
+                <p id="canvasStatus" aria-live="polite">
+                    Checking Canvas connection...
+                </p>
 
-                <button type="button"
-                        class="btn"
-                        id="loadCanvasCourses">
-                    Load Canvas Courses
-                </button>
+                <div class="button-group">
+
+                    <button type="button"
+                            class="btn"
+                            id="canvasLogin"
+                            disabled>
+                        Sign in with Canvas
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            id="canvasLogout"
+                            hidden>
+                        Disconnect Canvas
+                    </button>
+
+                    <button type="button"
+                            class="btn"
+                            id="loadCanvasCourses"
+                            disabled>
+                        Load Canvas Courses
+                    </button>
+
+                </div>
 
                 <div id="canvasCourseList" aria-live="polite">
+
                     <p class="empty-state">
                         No courses loaded.
                     </p>
+
                 </div>
+
             </section>
 
-            <!-- ICS calendar import -->
+            <!-- Calendar file import -->
             <section class="card">
+
                 <h2>Import Calendar</h2>
 
-                <p>Upload an iCalendar file containing your busy times.</p>
+                <p>
+                    Upload an iCalendar file containing
+                    your scheduled commitments.
+                </p>
 
                 <form id="importScheduleForm" method="post">
 
                     <div class="form-group">
-                        <label for="calendarFile">Calendar File</label>
+
+                        <label for="calendarFile">
+                            Calendar File
+                        </label>
 
                         <input type="file"
                                id="calendarFile"
@@ -85,51 +150,71 @@
                                required>
 
                         <small class="help-text">
-                            Importing replaces the saved busy blocks.
+                            Importing replaces previously saved busy times.
                         </small>
+
                     </div>
 
                     <button type="submit" class="btn">
                         Import Schedule
                     </button>
+
                 </form>
+
             </section>
 
-            <!-- Recurring classes -->
+            <!-- Recurring class schedule -->
             <section class="card full-width">
+
                 <h2>Add Class Schedule</h2>
 
-                <p>Enter the semester dates and your recurring class times.</p>
+                <p>
+                    Enter semester dates and recurring class times.
+                    You can also select course names from Canvas.
+                </p>
 
                 <form id="classTimesForm" method="post">
 
+                    <!-- Semester dates -->
                     <div class="form-row">
 
                         <div class="form-group">
-                            <label for="semesterStart">Semester Start</label>
+
+                            <label for="semesterStart">
+                                Semester Start
+                            </label>
 
                             <input type="date"
                                    id="semesterStart"
                                    name="semesterStart"
                                    required>
+
                         </div>
 
                         <div class="form-group">
-                            <label for="semesterEnd">Semester End</label>
+
+                            <label for="semesterEnd">
+                                Semester End
+                            </label>
 
                             <input type="date"
                                    id="semesterEnd"
                                    name="semesterEnd"
                                    required>
+
                         </div>
+
                     </div>
 
+                    <!-- Dynamic class entries -->
                     <div id="classEntries">
 
                         <fieldset class="class-entry">
+
                             <legend>Class Information</legend>
 
                             <div class="form-group">
+
                                 <label>
                                     Class Name
 
@@ -138,9 +223,12 @@
                                            placeholder="CS 2420"
                                            required>
                                 </label>
+
                             </div>
 
+                            <!-- Class meeting days -->
                             <fieldset>
+
                                 <legend>Meeting Days</legend>
 
                                 <div class="checkbox-group">
@@ -193,12 +281,16 @@
                                                value="Sunday">
                                         Sun
                                     </label>
+
                                 </div>
+
                             </fieldset>
 
+                            <!-- Class start and end times -->
                             <div class="form-row">
 
                                 <div class="form-group">
+
                                     <label>
                                         Start Time
 
@@ -206,9 +298,11 @@
                                                name="startTime"
                                                required>
                                     </label>
+
                                 </div>
 
                                 <div class="form-group">
+
                                     <label>
                                         End Time
 
@@ -216,9 +310,13 @@
                                                name="endTime"
                                                required>
                                     </label>
+
                                 </div>
+
                             </div>
+
                         </fieldset>
+
                     </div>
 
                     <div class="button-group">
@@ -234,14 +332,20 @@
                         </button>
 
                     </div>
+
                 </form>
+
             </section>
 
-            <!-- Manual busy block import -->
+            <!-- Manual busy time entry -->
             <section class="card full-width">
+
                 <h2>Enter Busy Times</h2>
 
-                <p>Enter commitments such as work shifts or appointments.</p>
+                <p>
+                    Enter other commitments such as work shifts,
+                    appointments or personal activities.
+                </p>
 
                 <form id="busyBlockForm" method="post">
 
@@ -250,6 +354,7 @@
                         <div class="form-row busy-block">
 
                             <div class="form-group">
+
                                 <label>
                                     Start
 
@@ -257,9 +362,11 @@
                                            name="start"
                                            required>
                                 </label>
+
                             </div>
 
                             <div class="form-group">
+
                                 <label>
                                     End
 
@@ -267,16 +374,21 @@
                                            name="end"
                                            required>
                                 </label>
+
                             </div>
 
                         </div>
+
                     </div>
 
                     <div class="form-group">
+
                         <small class="help-text">
-                            Saving this list replaces previously imported
-                            busy blocks. Include every block you want to keep.
+                            Saving this list replaces all previously
+                            saved busy times, including class meetings.
+                            Include every time you want to keep.
                         </small>
+
                     </div>
 
                     <div class="button-group">
@@ -292,14 +404,18 @@
                         </button>
 
                     </div>
+
                 </form>
+
             </section>
 
         </div>
+
     </main>
 
     <footer class="footer">
         Group Scheduler &copy; 2026
     </footer>
+
 </body>
 </html>

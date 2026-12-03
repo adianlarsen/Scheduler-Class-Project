@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
@@ -12,88 +13,160 @@
 </head>
 
 <body>
+
+    <!-- Main navigation -->
     <nav class="navbar" aria-label="Main navigation">
-        <a href="index.html" class="brand">Group Scheduler</a>
+
+        <a href="index.html" class="brand">
+            Group Scheduler
+        </a>
 
         <ul class="nav-links">
-            <li><a href="index.html" class="active"
-                   aria-current="page">Home</a></li>
+            <li>
+                <a href="index.html" class="active"
+                   aria-current="page">Home</a>
+            </li>
+
             <li><a href="groups.html">Groups</a></li>
             <li><a href="schedule.html">My Schedule</a></li>
             <li><a href="meetings.html">Meetings</a></li>
             <li><a href="tasks.html">Tasks</a></li>
             <li><a href="workSessions.html">Work Sessions</a></li>
         </ul>
+
     </nav>
 
     <main class="container">
 
+        <!-- Dashboard heading -->
         <header class="page-header">
             <h1>Dashboard</h1>
-            <p>Coordinate schedules, meetings and group assignments.</p>
+
+            <p>
+                Coordinate schedules, meetings and group assignments.
+            </p>
         </header>
 
+        <!-- Success and error messages -->
         <div id="message" class="message" role="status"></div>
+
+        <!-- Canvas OAuth integration -->
+        <section class="card section-spacing">
+
+            <h2>Canvas Integration</h2>
+
+            <p id="canvasStatus" aria-live="polite">
+                Checking Canvas connection...
+            </p>
+
+            <div class="button-group">
+
+                <button type="button"
+                        id="canvasLogin"
+                        class="btn"
+                        disabled>
+                    Sign in with Canvas
+                </button>
+
+                <button type="button"
+                        id="canvasLogout"
+                        class="btn btn-secondary"
+                        hidden>
+                    Disconnect Canvas
+                </button>
+
+            </div>
+
+        </section>
 
         <!-- Currently selected user -->
         <section class="card section-spacing"
-                 id="currentUserCard" hidden>
+                 id="currentUserCard"
+                 hidden>
 
             <h2>Current Profile</h2>
 
-            <p>Name: <strong id="currentUserName"></strong></p>
-            <p>Email: <span id="currentUserEmail"></span></p>
-            <p>User ID: <strong id="currentUserId"></strong></p>
+            <p>
+                Name:
+                <strong id="currentUserName"></strong>
+            </p>
+
+            <p>
+                Email:
+                <span id="currentUserEmail"></span>
+            </p>
+
+            <p>
+                User ID:
+                <strong id="currentUserId"></strong>
+            </p>
 
             <button type="button"
                     class="btn btn-secondary"
                     id="switchUser">
                 Switch Profile
             </button>
+
         </section>
 
-        <!-- User creation and retrieval -->
+        <!-- Profile creation and retrieval -->
         <div class="grid" id="profileForms">
 
+            <!-- Create a new user -->
             <section class="card">
+
                 <h2>Create a Profile</h2>
 
                 <form id="createUserForm" method="post">
 
                     <div class="form-group">
+
                         <label for="name">Full Name</label>
+
                         <input type="text"
                                id="name"
                                name="name"
                                autocomplete="name"
-                               placeholder="Adian Larsen"
+                               placeholder="Full name"
                                required>
+
                     </div>
 
                     <div class="form-group">
+
                         <label for="email">Email Address</label>
+
                         <input type="email"
                                id="email"
                                name="email"
                                autocomplete="email"
                                placeholder="student@example.edu"
                                required>
+
                     </div>
 
                     <button type="submit" class="btn">
                         Create Profile
                     </button>
+
                 </form>
+
             </section>
 
+            <!-- Load existing user -->
             <section class="card">
+
                 <h2>Load Existing Profile</h2>
 
-                <p>Enter the user ID assigned when you created your profile.</p>
+                <p>
+                    Enter the user ID assigned when you created
+                    your profile.
+                </p>
 
                 <form id="loadUserForm">
 
                     <div class="form-group">
+
                         <label for="userId">User ID</label>
 
                         <input type="number"
@@ -101,49 +174,79 @@
                                name="userId"
                                min="1"
                                required>
+
                     </div>
 
                     <button type="submit" class="btn">
                         Load Profile
                     </button>
+
                 </form>
+
             </section>
+
         </div>
 
-        <!-- Feature navigation -->
+        <!-- Quick navigation -->
         <h2>Quick Access</h2>
 
         <section class="quick-links" aria-label="Quick access">
 
             <a href="groups.html" class="quick-card">
+
                 <h3>My Groups</h3>
-                <p>Create a group or join an existing team.</p>
+
+                <p>
+                    Create a group or join an existing team.
+                </p>
+
             </a>
 
             <a href="schedule.html" class="quick-card">
+
                 <h3>My Schedule</h3>
-                <p>Enter class times or import a calendar.</p>
+
+                <p>
+                    Import Canvas courses or enter class times.
+                </p>
+
             </a>
 
             <a href="meetings.html" class="quick-card">
+
                 <h3>Find Availability</h3>
-                <p>Find a time that works for everyone.</p>
+
+                <p>
+                    Find a time that works for everyone.
+                </p>
+
             </a>
 
             <a href="tasks.html" class="quick-card">
+
                 <h3>Task Board</h3>
-                <p>Assign work and track group progress.</p>
+
+                <p>
+                    Assign work and track group progress.
+                </p>
+
             </a>
+
         </section>
 
+        <!-- Work session navigation -->
         <section class="card">
+
             <h2>Work Sessions</h2>
 
-            <p>Reserve time with group members to complete a task.</p>
+            <p>
+                Reserve time with group members to complete a task.
+            </p>
 
             <a href="workSessions.html" class="btn">
                 Schedule Work Session
             </a>
+
         </section>
 
     </main>
@@ -151,5 +254,6 @@
     <footer class="footer">
         Group Scheduler &copy; 2026
     </footer>
+
 </body>
 </html>
