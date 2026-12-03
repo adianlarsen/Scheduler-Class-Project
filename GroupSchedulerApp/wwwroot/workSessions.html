@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Work Sessions | Group Scheduler</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <script type="module" src="js/workSessions.js"></script>
+</head>
+
+<body>
+    <nav class="navbar" aria-label="Main navigation">
+        <a href="index.html" class="brand">Group Scheduler</a>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="groups.html">Groups</a></li>
+            <li><a href="schedule.html">My Schedule</a></li>
+            <li><a href="meetings.html">Meetings</a></li>
+            <li><a href="tasks.html">Tasks</a></li>
+            <li><a href="workSessions.html" class="active"
+                   aria-current="page">Work Sessions</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+
+        <header class="page-header">
+            <h1>Work Sessions</h1>
+            <p>Schedule time with group members to complete a specific task.</p>
+        </header>
+
+        <div id="message" class="message" role="status"></div>
+
+        <div class="grid">
+
+            <!-- Retrieve tasks and group members -->
+            <section class="card">
+                <h2>Select Group</h2>
+
+                <form id="loadSessionGroupForm">
+
+                    <div class="form-group">
+                        <label for="sessionGroupId">Group ID</label>
+
+                        <input type="number"
+                               id="sessionGroupId"
+                               name="groupId"
+                               min="1"
+                               required>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        Load Group
+                    </button>
+                </form>
+
+                <hr>
+
+                <h3>Scheduling Information</h3>
+
+                <p>
+                    Select a task and at least one group member.
+                    The scheduler checks for overlapping commitments.
+                </p>
+
+                <a href="meetings.html" class="btn btn-secondary">
+                    Find Common Availability
+                </a>
+            </section>
+
+            <!-- Create a work session -->
+            <section class="card">
+                <h2>Schedule Work Session</h2>
+
+                <form id="workSessionForm" method="post">
+
+                    <div class="form-group">
+                        <label for="taskItemId">Task</label>
+
+                        <select id="taskItemId"
+                                name="taskItemId"
+                                required>
+
+                            <option value="">
+                                Load a group to select a task
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sessionStart">Start Time</label>
+
+                        <input type="datetime-local"
+                               id="sessionStart"
+                               name="start"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sessionEnd">End Time</label>
+
+                        <input type="datetime-local"
+                               id="sessionEnd"
+                               name="end"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sessionMembers">Participants</label>
+
+                        <select id="sessionMembers"
+                                name="memberIds"
+                                multiple
+                                required>
+                        </select>
+
+                        <small class="help-text">
+                            Hold Command or Ctrl to select multiple members.
+                        </small>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        Schedule Work Session
+                    </button>
+                </form>
+            </section>
+
+            <!-- Successful session creation -->
+            <section class="card full-width"
+                     id="sessionConfirmation"
+                     hidden>
+
+                <h2>Work Session Scheduled</h2>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Participants</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td id="confirmedTask"></td>
+                                <td id="confirmedStart"></td>
+                                <td id="confirmedEnd"></td>
+                                <td id="confirmedMembers"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <footer class="footer">
+        Group Scheduler &copy; 2026
+    </footer>
+</body>
+</html>
