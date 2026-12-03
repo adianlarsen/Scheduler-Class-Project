@@ -564,4 +564,125 @@ public class SchedulesController : ControllerBase
         }
     }
 
+
+    // Preview an imported calendar without saving anything.
+    // POST /api/schedules/import/preview
+    [HttpPost("import/preview")]
+    public IActionResult PreviewCalendar(
+        ImportScheduleRequest request)
+    {
+        if (request.UserId <= 0)
+            return BadRequest("A valid user ID is required.");
+
+        if (string.IsNullOrWhiteSpace(request.IcsContent))
+            return BadRequest("Select a calendar file.");
+
+        if (request.IcsContent.Length > 5000000)
+            return BadRequest("The calendar file is too large.");
+
+        try
+        {
+            var blocks = ScheduleImporter.ParseSchedule(
+                request.IcsContent
+            );
+
+            if (blocks.Count == 0)
+            {
+                return BadRequest(
+                    "No usable scheduled events were found."
+                );
+            }
+
+            var existing = _schedules
+                .FindByUser(request.UserId)?.BusyBlocks
+                ?? new List<TimeBlock>();
+
+            var known = existing
+                .Select(b => (
+                    b.Start,
+                    b.End,
+                    Title: (b.Title ?? "")
+                        .Trim()
+                        .ToUpperInvariant()
+                ))
+                .ToHashSet();
+
+            var preview = blocks.Select(block =>
+            {
+                var title = block.Title ?? "Imported Event";
+
+                var key = (
+                    block.Start,
+                    block.End,
+                    title.Trim().ToUpperInvariant()
+                );
+
+                bool duplicate = !known.Add(key);
+
+                return new
+                {
+                    title,
+                    block.Start,
+                    block.End,
+                    duplicate
+                };
+            }).ToList();
+
+            return Ok(new
+            {
+                total = preview.Count,
+                newEvents = preview.Count(e => !e.duplicate),
+                duplicates = preview.Count(e => e.duplicate),
+                events = preview
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    // Merge calendar events without replacing existing commitments.
+    // POST /api/schedules/import/merge
+    [HttpPost("import/merge")]
+    public IActionResult MergeCalendar(
+        ImportScheduleRequest request)
+    {
+        if (request.UserId <= 0)
+            return BadRequest("A valid user ID is required.");
+
+        if (string.IsNullOrWhiteSpace(request.IcsContent))
+            return BadRequest("Select a calendar file.");
+
+        if (request.IcsContent.Length > 5000000)
+            return BadRequest("The calendar file is too large.");
+
+        try
+        {
+            var blocks = ScheduleImporter.ParseSchedule(
+                request.IcsContent
+            );
+
+            var result = _schedules.MergeCalendar(
+                request.UserId,
+                blocks
+            );
+
+            return Ok(new
+            {
+                added = result.Added,
+                skipped = result.Skipped,
+                total = result.Total
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
 }

@@ -9,6 +9,7 @@
     <title>Dashboard | Group Scheduler</title>
 
     <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
     <script type="module" src="js/app.js"></script>
 </head>
 
@@ -47,7 +48,8 @@
         <!-- Dashboard heading -->
         <header class="page-header">
 
-            <h1>Dashboard</h1>
+            <p id="dashboardDate" class="dashboard-date"></p>
+            <h1 id="dashboardGreeting">Dashboard</h1>
 
             <p>
                 Coordinate schedules, organize meetings
@@ -176,24 +178,213 @@
 
         </div>
 
-        <!-- Calendar access -->
-        <section class="card section-spacing">
 
-            <div class="card-header">
+        <!-- Personalized dashboard -->
+        <section id="dashboardContent" hidden>
 
-                <h2>My Calendar</h2>
+            <div class="dashboard-heading">
 
-                <a href="calendar.html" class="btn">
-                    Open Calendar
+                <h2>Your Overview</h2>
+
+                <div class="button-group">
+
+                    <button type="button"
+                            id="refreshDashboard"
+                            class="btn btn-secondary">
+                        Refresh
+                    </button>
+
+                    <a href="calendar.html" class="btn">
+                        Open Calendar
+                    </a>
+
+                </div>
+
+            </div>
+
+            <p id="dashboardStatus"
+               class="dashboard-status"
+               role="status"></p>
+
+            <!-- Dashboard statistics -->
+            <div class="stats-grid">
+
+                <a href="groups.html"
+                   class="stat-card stat-blue">
+
+                    <span class="stat-label">My Groups</span>
+
+                    <strong id="statGroups"
+                            class="stat-value">—</strong>
+
+                    <span class="stat-description">
+                        Active memberships
+                    </span>
+
+                </a>
+
+                <a href="calendar.html"
+                   class="stat-card stat-green">
+
+                    <span class="stat-label">Meetings</span>
+
+                    <strong id="statMeetings"
+                            class="stat-value">—</strong>
+
+                    <span class="stat-description">
+                        Next seven days
+                    </span>
+
+                </a>
+
+                <a href="tasks.html"
+                   class="stat-card stat-orange">
+
+                    <span class="stat-label">Open Tasks</span>
+
+                    <strong id="statTasks"
+                            class="stat-value">—</strong>
+
+                    <span class="stat-description">
+                        Across your groups
+                    </span>
+
+                </a>
+
+                <a href="workSessions.html"
+                   class="stat-card stat-purple">
+
+                    <span class="stat-label">Work Sessions</span>
+
+                    <strong id="statSessions"
+                            class="stat-value">—</strong>
+
+                    <span class="stat-description">
+                        Next seven days
+                    </span>
+
                 </a>
 
             </div>
 
-            <p>
-                View your personal schedule, group meetings,
-                upcoming work sessions and assignment deadlines
-                in one place.
-            </p>
+            <!-- Upcoming events and deadlines -->
+            <div class="dashboard-grid">
+
+                <section class="card">
+
+                    <div class="card-header">
+
+                        <h2>Upcoming Events</h2>
+
+                        <a href="calendar.html" class="text-link">
+                            View Calendar
+                        </a>
+
+                    </div>
+
+                    <p class="dashboard-subtitle">
+                        Your next seven days
+                    </p>
+
+                    <div id="upcomingEvents"
+                         class="dashboard-list">
+                    </div>
+
+                </section>
+
+                <section class="card">
+
+                    <div class="card-header">
+
+                        <h2>Upcoming Deadlines</h2>
+
+                        <a href="tasks.html" class="text-link">
+                            View Tasks
+                        </a>
+
+                    </div>
+
+                    <p class="dashboard-subtitle">
+                        Unfinished group assignments
+                    </p>
+
+                    <div id="upcomingDeadlines"
+                         class="dashboard-list">
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- Task progress -->
+            <section class="card section-spacing">
+
+                <div class="card-header">
+
+                    <h2>Group Task Progress</h2>
+
+                    <strong id="progressPercentage"
+                            class="progress-percentage">
+                        —
+                    </strong>
+
+                </div>
+
+                <p id="progressDescription">
+                    Loading task information...
+                </p>
+
+                <progress id="taskProgress"
+                          class="task-progress"
+                          max="100"
+                          value="0"
+                          aria-label="Task completion">
+                </progress>
+
+                <div class="progress-summary">
+
+                    <div>
+                        <strong id="todoCount">—</strong>
+                        <span>To Do</span>
+                    </div>
+
+                    <div>
+                        <strong id="inProgressCount">—</strong>
+                        <span>In Progress</span>
+                    </div>
+
+                    <div>
+                        <strong id="reviewCount">—</strong>
+                        <span>Review</span>
+                    </div>
+
+                    <div>
+                        <strong id="doneCount">—</strong>
+                        <span>Completed</span>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Group shortcuts -->
+            <section class="card section-spacing">
+
+                <div class="card-header">
+
+                    <h2>My Groups</h2>
+
+                    <a href="groups.html" class="text-link">
+                        Manage Groups
+                    </a>
+
+                </div>
+
+                <div id="dashboardGroups"
+                     class="dashboard-list">
+                </div>
+
+            </section>
 
         </section>
 

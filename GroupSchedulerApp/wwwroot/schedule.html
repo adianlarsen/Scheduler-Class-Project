@@ -63,7 +63,7 @@
       <div class="grid">
         <!-- Canvas OAuth and course retrieval -->
         <section class="card">
-          <h2>Canvas Courses</h2>
+          <h2>Canvas Integration</h2>
 
           <p id="canvasStatus" aria-live="polite">
             Checking Canvas connection...
@@ -94,10 +94,37 @@
         </section>
 
         <!-- Calendar file import -->
-        <section class="card">
+        <section class="card" id="importCalendar">
           <h2>Import Calendar</h2>
 
-          <p>Upload an iCalendar file containing your scheduled commitments.</p>
+          <p>
+            Upload an iCalendar (.ics) file to add scheduled events
+            to your personal calendar.
+          </p>
+
+          <details class="import-instructions">
+
+            <summary>How to import a calendar</summary>
+
+            <ol>
+              <li>Export your calendar as an .ics file.</li>
+              <li>Choose the downloaded file below.</li>
+              <li>Preview the detected events.</li>
+              <li>Confirm the import.</li>
+            </ol>
+
+            <p>
+              For recurring weekly classes, use the class schedule
+              form below. The file importer reads the first occurrence
+              of repeating events.
+            </p>
+
+            <p>
+              Named time zones are interpreted using the server's
+              local time. Review the preview before importing.
+            </p>
+
+          </details>
 
           <form id="importScheduleForm" method="post">
             <div class="form-group">
@@ -111,21 +138,52 @@
               />
 
               <small class="help-text">
-                Importing replaces previously saved busy times.
+                Existing commitments will be preserved. Duplicate events are skipped.
               </small>
             </div>
 
-            <button type="submit" class="btn">Import Schedule</button>
+            <button type="submit" class="btn">
+              Preview Calendar
+            </button>
           </form>
+
+          <div id="calendarPreview" hidden>
+
+            <hr>
+
+            <h3>Import Preview</h3>
+
+            <p id="previewSummary"></p>
+
+            <div id="previewEvents" class="preview-events"></div>
+
+            <div class="button-group">
+
+              <button type="button"
+                      id="confirmCalendarImport"
+                      class="btn">
+                Confirm Import
+              </button>
+
+              <button type="button"
+                      id="cancelCalendarImport"
+                      class="btn btn-secondary">
+                Cancel
+              </button>
+
+            </div>
+
+          </div>
+
         </section>
 
         <!-- Recurring class schedule -->
-        <section class="card full-width">
+        <section class="card full-width" id="manualClasses">
           <h2>Add Class Schedule</h2>
 
           <p>
-            Enter semester dates and recurring class times. You can also select
-            course names from Canvas.
+            Enter semester dates, class names and weekly meeting times.
+            The scheduler will generate your recurring commitments.
           </p>
 
           <form id="classTimesForm" method="post">

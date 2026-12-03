@@ -254,4 +254,107 @@ public class ScheduleRepository
         });
     }
 
+
+    // Merge imported calendar events into an existing schedule.
+    // Existing commitments are preserved.
+    // Repeated imports do not create identical events.
+    public (int Added, int Skipped, int Total) MergeCalendar(
+        int userId,
+        List<TimeBlock> blocks)
+    {
+        if (blocks == null || blocks.Count == 0)
+        {
+            throw new ArgumentException(
+                "The calendar contains no importable events."
+            );
+        }
+
+        if (blocks.Any(b =>
+            b == null ||
+            b.Start == default ||
+            b.End <= b.Start))
+        {
+            throw new ArgumentException(
+                "The calendar contains an invalid event."
+            );
+        }
+
+        return _store.Update(data =>
+        {
+            if (!data.Users.Any(u => u.Id == userId))
+            {
+                throw new KeyNotFoundException(
+                    "Scheduler profile not found."
+                );
+            }
+
+            var schedule = data.Schedules
+                .FirstOrDefault(s => s.UserId == userId);
+
+            if (schedule == null)
+            {
+                schedule = new Schedule
+                {
+                    Id = data.NextScheduleId++,
+                    UserId = userId
+                };
+
+                data.Schedules.Add(schedule);
+            }
+
+            // Compare date, time and normalized event title.
+            var known = schedule.BusyBlocks
+                .Select(b => (
+                    b.Start,
+                    b.End,
+                    Title: (b.Title ?? "")
+                        .Trim()
+                        .ToUpperInvariant()
+                ))
+                .ToHashSet();
+
+            int added = 0;
+            int skipped = 0;
+
+            foreach (var block in blocks)
+            {
+                var title = string.IsNullOrWhiteSpace(block.Title)
+                    ? "Imported Event"
+                    : block.Title.Trim();
+
+                var key = (
+                    block.Start,
+                    block.End,
+                    title.ToUpperInvariant()
+                );
+
+                if (!known.Add(key))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                schedule.BusyBlocks.Add(new TimeBlock
+                {
+                    BlockId = Guid.NewGuid(),
+                    Title = title,
+                    Start = block.Start,
+                    End = block.End
+                });
+
+                added++;
+            }
+
+            schedule.BusyBlocks = schedule.BusyBlocks
+                .OrderBy(b => b.Start)
+                .ToList();
+
+            return (
+                Added: added,
+                Skipped: skipped,
+                Total: schedule.BusyBlocks.Count
+            );
+        });
+    }
+
 }
