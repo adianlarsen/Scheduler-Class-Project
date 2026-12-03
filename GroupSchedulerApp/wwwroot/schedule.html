@@ -245,51 +245,68 @@
           </form>
         </section>
 
-        <!-- Manual busy time entry -->
+        <!-- Individual personal commitments -->
         <section class="card full-width">
-          <h2>Enter Busy Times</h2>
+
+          <h2>Add Personal Commitment</h2>
 
           <p>
-            Enter other commitments such as work shifts, appointments or
-            personal activities.
+            Add work shifts, appointments or other commitments
+            without replacing your existing schedule.
           </p>
 
-          <form id="busyBlockForm" method="post">
-            <div id="busyBlockEntries">
-              <div class="form-row busy-block">
-                <div class="form-group">
-                  <label>
-                    Start
-
-                    <input type="datetime-local" name="start" required />
-                  </label>
-                </div>
-
-                <div class="form-group">
-                  <label>
-                    End
-
-                    <input type="datetime-local" name="end" required />
-                  </label>
-                </div>
-              </div>
-            </div>
+          <form id="busyBlockForm">
 
             <div class="form-group">
-              <small class="help-text">
-                Saving this list replaces all previously saved busy times,
-                including class meetings. Include every time you want to keep.
-              </small>
+
+              <label for="busyTitle">Commitment Name</label>
+
+              <input type="text"
+                     id="busyTitle"
+                     placeholder="Work shift"
+                     required>
+
+            </div>
+
+            <div class="form-row">
+
+              <div class="form-group">
+
+                <label for="busyStart">Start</label>
+
+                <input type="datetime-local"
+                       id="busyStart"
+                       required>
+
+              </div>
+
+              <div class="form-group">
+
+                <label for="busyEnd">End</label>
+
+                <input type="datetime-local"
+                       id="busyEnd"
+                       required>
+
+              </div>
+
             </div>
 
             <div class="button-group">
-              <button type="button" id="addBusyBlock" class="btn btn-secondary">
-                Add Another Time
+
+              <button type="submit" class="btn">
+                Add Commitment
               </button>
 
-              <button type="submit" class="btn">Replace Busy Times</button>
+              <a href="calendar.html"
+                 class="btn btn-secondary">
+                Manage Calendar
+              </a>
+
             </div>
+
           </form>
+
         </section>
       </div>
     </main>

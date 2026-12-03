@@ -1,6 +1,7 @@
 // Work session scheduling.
 
 import {
+    setupGroupSelectors,
     get,
     post,
     element,
@@ -170,4 +171,31 @@ async function restoreGroup() {
     }
 }
 
-restoreGroup();
+// Load group dropdown and automatically refresh tasks.
+async function initializeWorkSessions() {
+    await setupGroupSelectors(["sessionGroupId"]);
+
+    element("sessionGroupId").addEventListener(
+        "change",
+        async () => {
+            try {
+                currentGroupId = null;
+
+                element("taskItemId").replaceChildren();
+                element("sessionMembers").replaceChildren();
+
+                element("sessionConfirmation").hidden = true;
+
+                const groupId = readId("sessionGroupId");
+
+                await loadGroup(groupId);
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+    );
+
+    await restoreGroup();
+}
+
+initializeWorkSessions();

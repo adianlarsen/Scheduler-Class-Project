@@ -4,6 +4,7 @@ namespace GroupSchedulerApp.Models;
 // Combines information from several existing models.
 public class CalendarEvent
 {
+    public Guid? BlockId { get; set; }
     public int Id { get; set; }
 
     public string Title { get; set; } = "";

@@ -251,3 +251,109 @@ export function handleForm(id, callback) {
         }
     });
 }
+
+
+// Send a PUT request to update existing information.
+export function put(endpoint, data) {
+    return request(endpoint, "PUT", data);
+}
+
+// Remove a previously selected group.
+export function clearGroup() {
+    sessionStorage.removeItem("groupId");
+}
+
+// Replace manual group ID inputs with group selectors.
+// Manual entry remains available when no profile is loaded.
+export async function setupGroupSelectors(ids) {
+    const userId = getUserId();
+
+    if (!userId) {
+        return [];
+    }
+
+    try {
+        const groups = await get(`/users/${userId}/groups`);
+
+        if (!groups.length) {
+            showMessage(
+                "Join or create a group to access group features.",
+                "info"
+            );
+
+            return [];
+        }
+
+        const savedGroup = getGroupId();
+
+        const selected = groups.some(g => g.id === savedGroup)
+            ? savedGroup
+            : groups[0].id;
+
+        for (const id of ids) {
+            const original = element(id);
+
+            if (!original) {
+                continue;
+            }
+
+            const select = document.createElement("select");
+
+            select.id = id;
+            select.name = original.name || "groupId";
+            select.required = true;
+
+            for (const group of groups) {
+                const option = document.createElement("option");
+
+                option.value = group.id;
+
+                option.textContent =
+                    `${group.name} (${group.memberCount} members)`;
+
+                option.defaultSelected = group.id === selected;
+
+                select.appendChild(option);
+            }
+
+            select.value = String(selected);
+
+            const label = document.querySelector(
+                `label[for="${id}"]`
+            );
+
+            if (label) {
+                label.textContent = "Group";
+            }
+
+            original.replaceWith(select);
+        }
+
+        setGroupId(selected);
+
+        return groups;
+    } catch (error) {
+        showMessage(error.message, "error");
+
+        return [];
+    }
+}
+
+// Fill profile inputs using the currently selected profile.
+export function applyCurrentProfile(ids) {
+    const userId = getUserId();
+
+    if (!userId) {
+        return;
+    }
+
+    for (const id of ids) {
+        const input = element(id);
+
+        if (input) {
+            input.value = userId;
+            input.defaultValue = String(userId);
+            input.readOnly = true;
+        }
+    }
+}

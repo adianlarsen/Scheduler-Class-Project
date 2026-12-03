@@ -72,13 +72,12 @@ public class WorkSessionsController : ControllerBase
             .Select(s => (IEnumerable<TimeBlock>)s.BusyBlocks)
             .ToList();
 
-        busyByMember.Add(_meetings.FindByGroup(group.Id)
+        busyByMember.Add(_meetings.ForMembers(memberIds)
             .Select(m => new TimeBlock { Start = m.Start, End = m.End })
             .ToList());
 
         // Work sessions already booked for these members also take up their time.
-        busyByMember.Add(_tasks.FindByGroup(group.Id)
-            .SelectMany(t => _meetings.FindWorkSessionsByTask(t.Id))
+        busyByMember.Add(_meetings.FindWorkSessionsForGroupMembers(group.Id)
             .Where(w => w.Members.Any(m => memberIds.Contains(m.Id)))
             .Select(w => new TimeBlock { Start = w.Start, End = w.End })
             .ToList());
@@ -104,6 +103,10 @@ public class WorkSessionsController : ControllerBase
             });
 
             return StatusCode(201, saved);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
         }
         catch (ArgumentException ex)
         {

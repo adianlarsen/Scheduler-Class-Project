@@ -54,6 +54,14 @@ public class ScheduleRepository
             if (!data.Users.Any(user => user.Id == schedule.UserId))
                 throw new ArgumentException("The user does not exist.");
 
+            var ids = schedule.BusyBlocks
+                .Select(b => b.BlockId)
+                .Where(id => id != Guid.Empty)
+                .ToList();
+
+            if (ids.Distinct().Count() != ids.Count)
+                throw new ArgumentException("Duplicate block ID.");
+
             Schedule? saved;
 
             // Keep the lookup and write inside the same locked update so two
@@ -94,6 +102,10 @@ public class ScheduleRepository
                 .OrderBy(block => block.Start)
                 .Select(block => new TimeBlock
                 {
+                    Title = block.Title,
+                    BlockId = block.BlockId == Guid.Empty
+                        ? Guid.NewGuid()
+                        : block.BlockId,
                     Start = block.Start,
                     End = block.End
                 })
@@ -151,4 +163,95 @@ public class ScheduleRepository
     {
         return _store.Read(data => data.Schedules.ToList());
     }
+
+    // Create, edit or delete a single personal commitment.
+    // A missing ID creates a commitment.
+    // A missing input deletes an existing commitment.
+    public TimeBlock ChangeBlock(
+        int userId,
+        Guid? id,
+        TimeBlock? input)
+    {
+        return _store.Update(data =>
+        {
+            if (!data.Users.Any(u => u.Id == userId))
+            {
+                throw new KeyNotFoundException(
+                    "User not found."
+                );
+            }
+
+            var schedule = data.Schedules
+                .SingleOrDefault(s => s.UserId == userId);
+
+            if (id.HasValue)
+            {
+                var old = schedule?.BusyBlocks
+                    .SingleOrDefault(b => b.BlockId == id);
+
+                if (old == null)
+                {
+                    throw new KeyNotFoundException(
+                        "Commitment not found."
+                    );
+                }
+
+                // Temporarily remove the old version so it
+                // does not conflict with itself during editing.
+                schedule!.BusyBlocks.Remove(old);
+
+                if (input == null)
+                {
+                    return old;
+                }
+            }
+
+            if (input == null ||
+                input.Start == default ||
+                input.End <= input.Start)
+            {
+                throw new ArgumentException(
+                    "Enter a valid time range."
+                );
+            }
+
+            // Check all existing commitments and meetings.
+            if (CalendarRepository.HasConflict(
+                data,
+                new HashSet<int> { userId },
+                input.Start,
+                input.End))
+            {
+                throw new InvalidOperationException(
+                    "This time is already booked."
+                );
+            }
+
+            if (schedule == null)
+            {
+                schedule = new Schedule
+                {
+                    Id = data.NextScheduleId++,
+                    UserId = userId
+                };
+
+                data.Schedules.Add(schedule);
+            }
+
+            input.BlockId = id ?? Guid.NewGuid();
+
+            input.Title = string.IsNullOrWhiteSpace(input.Title)
+                ? "Personal Commitment"
+                : input.Title.Trim();
+
+            schedule.BusyBlocks.Add(input);
+
+            schedule.BusyBlocks.Sort(
+                (a, b) => a.Start.CompareTo(b.Start)
+            );
+
+            return input;
+        });
+    }
+
 }

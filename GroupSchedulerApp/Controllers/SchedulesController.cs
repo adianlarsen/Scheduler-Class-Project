@@ -328,6 +328,10 @@ public class SchedulesController : ControllerBase
 
             return StatusCode(201, saved);
         }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
         catch (ArgumentException ex)
         {
             return BadRequest(ex.Message);
@@ -415,7 +419,7 @@ public class SchedulesController : ControllerBase
 
         // Existing group meetings.
         var meetingBlocks = _meetings
-            .FindByGroup(groupId)
+            .ForGroupMembers(groupId)
             .Select(m => new TimeBlock
             {
                 Start = m.Start,
@@ -495,4 +499,69 @@ public class SchedulesController : ControllerBase
 
         return free;
     }
+
+    // Add an individual commitment without replacing the schedule.
+    [HttpPost("user/{userId:int}/blocks")]
+    public IActionResult AddBlock(
+        int userId,
+        TimeBlock block)
+    {
+        return ChangeBlock(userId, null, block);
+    }
+
+    // Edit an existing personal commitment.
+    [HttpPut("user/{userId:int}/blocks/{id:guid}")]
+    public IActionResult EditBlock(
+        int userId,
+        Guid id,
+        TimeBlock block)
+    {
+        return ChangeBlock(userId, id, block);
+    }
+
+    // Delete an individual personal commitment.
+    [HttpDelete("user/{userId:int}/blocks/{id:guid}")]
+    public IActionResult DeleteBlock(
+        int userId,
+        Guid id)
+    {
+        return ChangeBlock(userId, id, null);
+    }
+
+    // Shared response handling for personal schedule operations.
+    private IActionResult ChangeBlock(
+        int userId,
+        Guid? id,
+        TimeBlock? block)
+    {
+        try
+        {
+            var result = _schedules.ChangeBlock(
+                userId,
+                id,
+                block
+            );
+
+            if (block == null)
+                return NoContent();
+
+            if (id.HasValue)
+                return Ok(result);
+
+            return StatusCode(201, result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
 }

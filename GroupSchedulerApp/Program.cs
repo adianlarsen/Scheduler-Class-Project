@@ -207,6 +207,25 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+// Assign permanent IDs to existing personal commitments.
+var storeForMigration =
+    app.Services.GetRequiredService<JsonDataStore>();
+
+if (storeForMigration.Read(data =>
+    data.Schedules.Any(s =>
+        s.BusyBlocks.Any(b => b.BlockId == Guid.Empty))))
+{
+    storeForMigration.Update(data =>
+    {
+        foreach (var block in data.Schedules
+            .SelectMany(s => s.BusyBlocks))
+        {
+            if (block.BlockId == Guid.Empty)
+                block.BlockId = Guid.NewGuid();
+        }
+    });
+}
+
 // Serve frontend files.
 app.UseHttpsRedirection();
 app.UseDefaultFiles();

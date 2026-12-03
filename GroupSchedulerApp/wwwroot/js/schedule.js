@@ -1,6 +1,7 @@
 // Schedule management and Canvas course integration.
 
 import {
+    applyCurrentProfile,
     get,
     post,
     element,
@@ -18,7 +19,7 @@ import {
 } from "./canvasAuth.js";
 
 // Automatically populate the selected scheduler user.
-fillInput("scheduleUserId", getUserId());
+applyCurrentProfile(["scheduleUserId"]);
 
 // =========================================
 // CANVAS COURSE RETRIEVAL
@@ -347,61 +348,29 @@ handleForm("classTimesForm", async form => {
 // MANUAL BUSY TIMES
 // =========================================
 
-// Add another manual busy time.
-element("addBusyBlock").addEventListener("click", () => {
-    duplicateEntry(
-        "busyBlockEntries",
-        ".busy-block",
-        "Remove Time"
-    );
-});
-
-// Submit manually entered busy blocks.
+// Save a single commitment without replacing the schedule.
 handleForm("busyBlockForm", async form => {
     const userId = readId("scheduleUserId");
 
-    const entries = document.querySelectorAll(".busy-block");
+    const title = element("busyTitle").value.trim();
+    const start = element("busyStart").value;
+    const end = element("busyEnd").value;
 
-    const busyBlocks = [];
-
-    for (const entry of entries) {
-        const start = entry.querySelector(
-            '[name="start"]'
-        ).value;
-
-        const end = entry.querySelector(
-            '[name="end"]'
-        ).value;
-
-        validateTimeRange(start, end);
-
-        busyBlocks.push({
-            start: start,
-            end: end
-        });
+    if (!title) {
+        throw new Error("Enter a commitment name.");
     }
 
-    // Confirm replacement of existing schedule information.
-    const confirmed = confirm(
-        `Replace all existing busy times for user ${userId}, ` +
-        "including saved class meetings, with the entered times?"
-    );
+    validateTimeRange(start, end);
 
-    if (!confirmed) {
-        return;
-    }
-
-    await post("/schedules/import", {
-        userId: userId,
-        busyBlocks: busyBlocks,
-        icsContent: null
+    await post(`/schedules/user/${userId}/blocks`, {
+        title: title,
+        start: start,
+        end: end
     });
 
     form.reset();
 
-    resetEntries(".busy-block");
-
-    showMessage("Busy times saved successfully.");
+    showMessage(`"${title}" added to your calendar.`);
 });
 
 // =========================================

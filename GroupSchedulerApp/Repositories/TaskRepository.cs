@@ -51,12 +51,31 @@ public class TaskRepository
                     ?? throw new KeyNotFoundException("Task not found.");
             }
 
+            if (task.Id != 0 && saved.GroupId != task.GroupId)
+            {
+                throw new ArgumentException(
+                    "A task cannot change groups."
+                );
+            }
+
+            var group = data.Groups
+                .Single(g => g.Id == task.GroupId);
+
+            if (!memberIds.IsSubsetOf(
+                group.Members.Select(m => m.Id)))
+            {
+                throw new ArgumentException(
+                    "Assigned users must belong to the group."
+                );
+            }
+
             saved.GroupId = task.GroupId;
             saved.Name = task.Name;
             saved.Description = task.Description;
             saved.Date = task.Date;
             saved.Priority = task.Priority;
-            saved.Status = task.Status;
+            if (task.Id == 0)
+                saved.Status = task.Status;
             saved.EstimatedHours = task.EstimatedHours;
             saved.MeetingId = task.MeetingId;
             saved.Members = members;
@@ -116,4 +135,45 @@ public class TaskRepository
 
     public List<TaskItem> FindAll() =>
         _store.Read(data => data.Tasks.ToList());
+
+    // Delete a task and remove references from assigned users.
+    public bool Delete(int taskId)
+    {
+        return _store.Update(data =>
+        {
+            var task = data.Tasks
+                .SingleOrDefault(t => t.Id == taskId);
+
+            if (task == null)
+            {
+                return false;
+            }
+
+            // Prevent deletion of a task that still has sessions.
+            if (data.WorkSessions.Any(
+                w => w.TaskItemId == taskId))
+            {
+                throw new InvalidOperationException(
+                    "Remove linked work sessions before deleting this task."
+                );
+            }
+
+            foreach (var user in data.Users)
+            {
+                var references = user.Tasks
+                    .Where(t => t.Id == taskId)
+                    .ToList();
+
+                foreach (var reference in references)
+                {
+                    user.Tasks.Remove(reference);
+                }
+            }
+
+            data.Tasks.Remove(task);
+
+            return true;
+        });
+    }
+
 }

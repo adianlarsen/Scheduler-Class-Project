@@ -1,6 +1,7 @@
 // Group availability and meeting scheduling.
 
 import {
+    setupGroupSelectors,
     get,
     post,
     element,
@@ -182,3 +183,53 @@ handleForm("meetingForm", async form => {
 
     showMessage("Meeting scheduled successfully.");
 });
+
+
+// Initialize meeting group dropdowns.
+async function initializeMeetings() {
+    await setupGroupSelectors([
+        "availabilityGroupId",
+        "meetingGroupId"
+    ]);
+
+    // Keep both group selections synchronized.
+    for (const id of [
+        "availabilityGroupId",
+        "meetingGroupId"
+    ]) {
+        element(id).addEventListener("change", () => {
+            const selected = Number(element(id).value);
+
+            if (!selected) {
+                return;
+            }
+
+            setGroupId(selected);
+
+            element("availabilityGroupId").value = selected;
+            element("meetingGroupId").value = selected;
+
+            element("availabilityResults").textContent =
+                "Run a search for the selected group.";
+
+            element("meetingConfirmation").hidden = true;
+        });
+    }
+
+    // Use a date selected from the calendar.
+    const parameters = new URLSearchParams(
+        window.location.search
+    );
+
+    const date = parameters.get("date");
+
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        element("availabilityStart").value = date + "T08:00";
+        element("availabilityEnd").value = date + "T17:00";
+
+        element("meetingStart").value = date + "T09:00";
+        element("meetingEnd").value = date + "T10:00";
+    }
+}
+
+initializeMeetings();

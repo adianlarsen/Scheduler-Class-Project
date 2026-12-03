@@ -93,7 +93,7 @@
 
       <!-- Create a new task -->
       <section class="card">
-        <h2>Create Task</h2>
+        <h2 id="taskFormTitle">Create Task</h2>
 
         <form id="createTaskForm" method="post">
           <div class="form-row">
@@ -188,7 +188,22 @@
             </small>
           </div>
 
-          <button type="submit" class="btn">Create Task</button>
+          <div class="button-group">
+
+            <button type="submit"
+                    id="saveTaskButton"
+                    class="btn">
+                Create Task
+            </button>
+
+            <button type="button"
+                    id="cancelTaskEdit"
+                    class="btn btn-secondary"
+                    hidden>
+                Cancel Edit
+            </button>
+
+          </div>
         </form>
       </section>
 

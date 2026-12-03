@@ -608,3 +608,74 @@ hr {
         flex-direction: column;
     }
 }
+
+
+/* Task editing and deletion controls */
+
+.task-actions {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.task-actions button {
+    flex: 1;
+}
+
+/* Automatically selected profile information */
+
+input[readonly] {
+    background-color: #f1f5f9;
+    color: #475569;
+    cursor: default;
+}
+
+/* Disabled fields during task editing */
+
+select:disabled {
+    background-color: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+/* Information messages */
+
+.message.info {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+/* Better spacing for dynamic class entries */
+
+.class-entry + .class-entry {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+}
+
+/* Keep long task names readable */
+
+.task-card h4 {
+    overflow-wrap: anywhere;
+}
+
+/* Improve navigation wrapping */
+
+.navbar {
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+@media (max-width: 700px) {
+    .task-actions {
+        flex-direction: column;
+    }
+
+    .task-actions button {
+        width: 100%;
+    }
+
+    .card-header .button-group {
+        width: 100%;
+    }
+}
