@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Groups | Group Scheduler</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <script type="module" src="js/groups.js"></script>
+</head>
+
+<body>
+    <nav class="navbar" aria-label="Main navigation">
+        <a href="index.html" class="brand">Group Scheduler</a>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="groups.html" class="active"
+                   aria-current="page">Groups</a></li>
+            <li><a href="schedule.html">My Schedule</a></li>
+            <li><a href="meetings.html">Meetings</a></li>
+            <li><a href="tasks.html">Tasks</a></li>
+            <li><a href="workSessions.html">Work Sessions</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+
+        <header class="page-header">
+            <h1>Groups</h1>
+            <p>Create a team, join a group and manage members.</p>
+        </header>
+
+        <div id="message" class="message" role="status"></div>
+
+        <div class="grid">
+
+            <!-- Create a new group -->
+            <section class="card">
+                <h2>Create Group</h2>
+
+                <form id="createGroupForm" method="post">
+
+                    <div class="form-group">
+                        <label for="groupName">Group Name</label>
+
+                        <input type="text"
+                               id="groupName"
+                               name="name"
+                               placeholder="Software Engineering Team"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="creatorUserId">Your User ID</label>
+
+                        <input type="number"
+                               id="creatorUserId"
+                               name="creatorUserId"
+                               min="1"
+                               required>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        Create Group
+                    </button>
+                </form>
+            </section>
+
+            <!-- Join a group -->
+            <section class="card">
+                <h2>Join Group</h2>
+
+                <form id="joinGroupForm" method="post">
+
+                    <div class="form-group">
+                        <label for="joinGroupId">Group ID</label>
+
+                        <input type="number"
+                               id="joinGroupId"
+                               name="groupId"
+                               min="1"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="joinUserId">Your User ID</label>
+
+                        <input type="number"
+                               id="joinUserId"
+                               name="userId"
+                               min="1"
+                               required>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        Join Group
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <!-- Retrieve group information -->
+        <section class="card section-spacing">
+            <h2>View Group</h2>
+
+            <form id="loadGroupForm">
+
+                <div class="form-group">
+                    <label for="lookupGroupId">Group ID</label>
+
+                    <input type="number"
+                           id="lookupGroupId"
+                           name="groupId"
+                           min="1"
+                           required>
+                </div>
+
+                <button type="submit" class="btn">
+                    Load Group
+                </button>
+            </form>
+        </section>
+
+        <!-- Group details populated by JavaScript -->
+        <section class="card" id="groupDetails" hidden>
+
+            <div class="card-header">
+                <h2 id="selectedGroupName">Group Members</h2>
+
+                <a href="tasks.html" class="btn btn-secondary">
+                    View Tasks
+                </a>
+            </div>
+
+            <p>Group ID: <strong id="selectedGroupId"></strong></p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="memberTableBody">
+                        <!-- Member rows inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <hr>
+
+            <h2>Add Member</h2>
+
+            <form id="addMemberForm" method="post">
+
+                <div class="form-group">
+                    <label for="memberUserId">Member User ID</label>
+
+                    <input type="number"
+                           id="memberUserId"
+                           name="userId"
+                           min="1"
+                           required>
+                </div>
+
+                <button type="submit" class="btn">
+                    Add Member
+                </button>
+            </form>
+        </section>
+
+        <!-- Reusable member row -->
+        <template id="memberRowTemplate">
+            <tr>
+                <td class="member-id"></td>
+                <td class="member-name"></td>
+                <td class="member-email"></td>
+
+                <td>
+                    <button type="button"
+                            class="btn btn-danger btn-small remove-member">
+                        Remove
+                    </button>
+                </td>
+            </tr>
+        </template>
+
+    </main>
+
+    <footer class="footer">
+        Group Scheduler &copy; 2026
+    </footer>
+</body>
+</html>
