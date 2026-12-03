@@ -24,11 +24,15 @@ namespace GroupSchedulerApp.Importers;
 // Never hardcode access tokens or save them in scheduler.json.
 //
 // STATUS:
-// Basic course retrieval and JSON parsing are implemented.
-// Token configuration, pagination, and frontend integration
-// still need to be completed.
+// Course retrieval, paging, and JSON parsing are implemented.
+// Courses that Canvas returns without a name (for example, restricted
+// courses) are skipped.
 public class CanvasImporter
 {
+    // Canvas returns courses in pages. This stops a bad or looping
+    // "next" link from making requests forever.
+    private const int MaxPages = 20;
+
     private readonly HttpClient _httpClient;
 
     // Constructor receives an HttpClient from the backend.
@@ -39,51 +43,109 @@ public class CanvasImporter
             ?? throw new ArgumentNullException(nameof(httpClient));
     }
 
-    // Retrieves the courses available to the connected Canvas user.
-    //
-    // Returns a list of CanvasCourse objects containing course IDs,
-    // course names, and course codes.
-    //
-    // The cancellation token allows the backend to cancel the request
-    // if it is no longer needed.
+    // Retrieves the courses available to the connected Canvas user,
+    // following Canvas's "next page" links until there are no more.
     public async Task<List<CanvasCourse>> GetCoursesAsync(
         CancellationToken cancellationToken = default)
     {
-        // Check whether cancellation has already been requested.
-        cancellationToken.ThrowIfCancellationRequested();
-
-        // Send a GET request to the Canvas courses endpoint.
-        using var response = await _httpClient.GetAsync(
-            "api/v1/courses", cancellationToken);
-
-        // Throw an exception if the request was unsuccessful.
-        // This prevents failed requests from being treated as empty lists.
-        response.EnsureSuccessStatusCode();
-
-        // Read the JSON response returned by Canvas.
-        string json = await response.Content.ReadAsStringAsync(
-            cancellationToken);
-
-        // Parse the JSON so individual course properties can be accessed.
-        using var document = JsonDocument.Parse(json);
-
-        // Create a list to store the imported courses.
         var courses = new List<CanvasCourse>();
 
-        // Iterate through each course in the JSON response.
-        foreach (var course in document.RootElement.EnumerateArray())
+        // Ask for 100 courses per page instead of Canvas's default of 10.
+        string? nextUrl = "api/v1/courses?per_page=100";
+        var pagesRead = 0;
+
+        while (nextUrl != null && pagesRead < MaxPages)
         {
-            // Convert the JSON properties into a CanvasCourse object
-            // and add it to the list of imported courses.
-            courses.Add(new CanvasCourse
+            cancellationToken.ThrowIfCancellationRequested();
+
+            using var response = await _httpClient.GetAsync(nextUrl, cancellationToken);
+
+            // Throw if the request failed, so an error is not treated as an empty list.
+            response.EnsureSuccessStatusCode();
+
+            string json = await response.Content.ReadAsStringAsync(cancellationToken);
+            using var document = JsonDocument.Parse(json);
+
+            foreach (var course in document.RootElement.EnumerateArray())
             {
-                CanvasCourseId = course.GetProperty("id").GetInt64(),
-                Name = course.GetProperty("name").GetString() ?? "",
-                CourseCode = course.GetProperty("course_code").GetString() ?? ""
-            });
+                if (TryReadCourse(course, out var parsed))
+                    courses.Add(parsed);
+            }
+
+            nextUrl = FindNextPageUrl(response);
+            pagesRead++;
         }
 
-        // Return the imported courses to the calling method.
         return courses;
+    }
+
+    // Reads one course. Returns false if it has no usable id or name,
+    // which Canvas does for courses the user cannot access.
+    private static bool TryReadCourse(JsonElement course, out CanvasCourse result)
+    {
+        result = new CanvasCourse();
+
+        if (course.ValueKind != JsonValueKind.Object)
+            return false;
+
+        if (!course.TryGetProperty("id", out var id) ||
+            id.ValueKind != JsonValueKind.Number ||
+            !id.TryGetInt64(out var courseId))
+        {
+            return false;
+        }
+
+        if (!course.TryGetProperty("name", out var name) ||
+            name.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(name.GetString()))
+        {
+            return false;
+        }
+
+        var code = course.TryGetProperty("course_code", out var codeValue) &&
+                   codeValue.ValueKind == JsonValueKind.String
+            ? codeValue.GetString() ?? ""
+            : "";
+
+        result = new CanvasCourse
+        {
+            CanvasCourseId = courseId,
+            Name = name.GetString()!,
+            CourseCode = code
+        };
+
+        return true;
+    }
+
+    // Canvas puts the next page in a Link header, like:
+    // <https://school.instructure.com/api/v1/courses?page=2>; rel="next"
+    private string? FindNextPageUrl(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Link", out var values))
+            return null;
+
+        foreach (var part in string.Join(",", values).Split(','))
+        {
+            var pieces = part.Split(';');
+
+            var isNext = pieces.Skip(1).Any(p =>
+                p.Replace(" ", "").Equals("rel=\"next\"", StringComparison.OrdinalIgnoreCase));
+
+            if (pieces.Length < 2 || !isNext)
+                continue;
+
+            var url = pieces[0].Trim().Trim('<', '>');
+
+            // The access token is sent with every request, so only follow
+            // links that stay on the Canvas site we are already connected to.
+            if (_httpClient.BaseAddress != null &&
+                Uri.TryCreate(url, UriKind.Absolute, out var next) &&
+                next.Host.Equals(_httpClient.BaseAddress.Host, StringComparison.OrdinalIgnoreCase))
+            {
+                return url;
+            }
+        }
+
+        return null;
     }
 }
