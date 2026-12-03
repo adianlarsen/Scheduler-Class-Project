@@ -1,4 +1,6 @@
+using System.Net.Http.Headers;
 using GroupSchedulerApp.Data;
+using GroupSchedulerApp.Importers;
 using GroupSchedulerApp.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +27,27 @@ builder.Services.AddScoped<MeetingRepository>();
 builder.Services.AddScoped<TaskRepository>();
 builder.Services.AddScoped<ScheduleRepository>();
 builder.Services.AddScoped<UserRepository>();
+
+// Canvas: the site URL and access token come from configuration
+// (Canvas__BaseUrl and Canvas__AccessToken environment variables),
+// never from code or scheduler.json.
+builder.Services.AddHttpClient<CanvasImporter>(client =>
+{
+    var baseUrl = builder.Configuration["Canvas:BaseUrl"];
+    var token = builder.Configuration["Canvas:AccessToken"];
+
+    if (!string.IsNullOrWhiteSpace(baseUrl) &&
+        Uri.TryCreate(baseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var uri))
+    {
+        client.BaseAddress = uri;
+    }
+
+    if (!string.IsNullOrWhiteSpace(token))
+    {
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+    }
+});
 
 var app = builder.Build();
 
