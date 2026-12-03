@@ -12,6 +12,11 @@ import {
     handleForm
 } from "./api.js";
 
+import {
+    initializeCanvasAuth,
+    disconnectCanvas
+} from "./canvasAuth.js";
+
 // Display the selected user's information.
 function displayUser(user) {
     element("currentUserName").textContent = user.name;
@@ -21,7 +26,7 @@ function displayUser(user) {
     element("currentUserCard").hidden = false;
     element("profileForms").hidden = true;
 
-    // Clear the previous group if the profile changes.
+    // Clear the previous group when changing profiles.
     if (getUserId() !== user.id) {
         clearProfile();
     }
@@ -29,13 +34,15 @@ function displayUser(user) {
     setUserId(user.id);
 }
 
-// Create a new user.
+// Create a new scheduler profile.
 handleForm("createUserForm", async form => {
     const name = element("name").value.trim();
     const email = element("email").value.trim();
 
     if (!name || !email) {
-        throw new Error("Enter your name and email address.");
+        throw new Error(
+            "Enter your name and email address."
+        );
     }
 
     const user = await post("/users", {
@@ -52,7 +59,7 @@ handleForm("createUserForm", async form => {
     );
 });
 
-// Retrieve an existing user.
+// Retrieve an existing scheduler profile.
 handleForm("loadUserForm", async form => {
     const userId = readId("userId");
 
@@ -65,17 +72,40 @@ handleForm("loadUserForm", async form => {
     showMessage(`Welcome back, ${user.name}.`);
 });
 
-// Switch to a different user.
-element("switchUser").addEventListener("click", () => {
-    clearProfile();
+// Disconnect Canvas and switch scheduler profiles.
+element("switchUser").addEventListener("click", async () => {
+    const button = element("switchUser");
 
-    element("currentUserCard").hidden = true;
-    element("profileForms").hidden = false;
+    button.disabled = true;
 
-    showMessage("You can now select another profile.");
+    try {
+        // Remove the current Canvas connection.
+        await disconnectCanvas();
+
+        // Clear stored scheduler information.
+        clearProfile();
+
+        element("currentUserName").textContent = "";
+        element("currentUserEmail").textContent = "";
+        element("currentUserId").textContent = "";
+
+        element("currentUserCard").hidden = true;
+        element("profileForms").hidden = false;
+
+        // Reset the Canvas connection controls.
+        await initializeCanvasAuth();
+
+        showMessage(
+            "You can now select another profile."
+        );
+    } catch (error) {
+        showMessage(error.message, "error");
+    } finally {
+        button.disabled = false;
+    }
 });
 
-// Restore the selected profile when returning to the homepage.
+// Restore the selected profile when returning to the dashboard.
 async function restoreProfile() {
     const userId = getUserId();
 
@@ -92,4 +122,11 @@ async function restoreProfile() {
     }
 }
 
-restoreProfile();
+// Initialize the dashboard.
+async function initializeDashboard() {
+    await restoreProfile();
+
+    await initializeCanvasAuth();
+}
+
+initializeDashboard();

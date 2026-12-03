@@ -1,51 +1,110 @@
-using System.Text.Json;
 using GroupSchedulerApp.Importers;
+using GroupSchedulerApp.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace GroupSchedulerApp.Controllers;
 
-// Layer 2: Canvas course import.
-// Returns the user's Canvas courses so the frontend can show them.
-// Turning selected courses into busy blocks comes in a later step.
+// Retrieves courses for the connected Canvas user.
 [ApiController]
 [Route("api/canvas")]
 public class CanvasController : ControllerBase
 {
-    private readonly CanvasImporter _canvas;
-    private readonly IConfiguration _configuration;
+    private readonly IHttpClientFactory _clientFactory;
+    private readonly CanvasAuthService _authService;
 
-    public CanvasController(CanvasImporter canvas, IConfiguration configuration)
+    public CanvasController(
+        IHttpClientFactory clientFactory,
+        CanvasAuthService authService)
     {
-        _canvas = canvas;
-        _configuration = configuration;
+        _clientFactory = clientFactory;
+        _authService = authService;
     }
 
+    // GET /api/canvas/courses
     [HttpGet("courses")]
-    public async Task<IActionResult> GetCourses(CancellationToken cancellationToken)
+    [ResponseCache(
+        NoStore = true,
+        Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetCourses(
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(_configuration["Canvas:BaseUrl"]) ||
-            string.IsNullOrWhiteSpace(_configuration["Canvas:AccessToken"]))
+        string? accessToken =
+            _authService.GetAccessToken(User);
+
+        if (string.IsNullOrWhiteSpace(accessToken))
         {
-            return StatusCode(503,
-                "Canvas is not configured. Set Canvas__BaseUrl and Canvas__AccessToken.");
+            return Unauthorized(
+                "Connect your Canvas account first."
+            );
         }
 
         try
         {
-            var courses = await _canvas.GetCoursesAsync(cancellationToken);
+            using var client =
+                _clientFactory.CreateClient("Canvas");
+
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    accessToken
+                );
+
+            var importer = new CanvasImporter(client);
+
+            var courses = await importer.GetCoursesAsync(
+                cancellationToken
+            );
+
             return Ok(courses);
         }
         catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.Unauthorized)
         {
-            var status = ex.StatusCode.HasValue ? (int)ex.StatusCode.Value : 0;
-            return StatusCode(502,
-                $"Canvas request failed (status {status}). Check the Canvas URL and access token.");
+            _authService.RemoveConnection(User);
+
+            return Unauthorized(
+                "Canvas authorization expired. Please reconnect."
+            );
         }
-        catch (Exception ex) when (
-            ex is KeyNotFoundException or InvalidOperationException or JsonException)
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.Forbidden)
         {
-            return StatusCode(502,
-                "Canvas returned an unexpected response, or the Canvas URL is not valid.");
+            return StatusCode(
+                403,
+                "Canvas denied permission to retrieve courses."
+            );
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(
+                502,
+                "Unable to retrieve Canvas courses."
+            );
+        }
+        catch (JsonException)
+        {
+            return StatusCode(
+                502,
+                "Canvas returned an unexpected response."
+            );
+        }
+        catch (InvalidOperationException)
+        {
+            return StatusCode(
+                502,
+                "Canvas returned invalid course information."
+            );
+        }
+        catch (OperationCanceledException)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            return StatusCode(
+                504,
+                "The Canvas request timed out."
+            );
         }
     }
 }

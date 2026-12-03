@@ -1,4 +1,4 @@
-// Schedule import and Canvas course management.
+// Schedule management and Canvas course integration.
 
 import {
     get,
@@ -12,10 +12,20 @@ import {
     validateTimeRange
 } from "./api.js";
 
+import {
+    initializeCanvasAuth,
+    getCanvasStatus
+} from "./canvasAuth.js";
+
+// Automatically populate the selected scheduler user.
 fillInput("scheduleUserId", getUserId());
 
-// Retrieve courses from Canvas.
-element("loadCanvasCourses").addEventListener("click", async () => {
+// =========================================
+// CANVAS COURSE RETRIEVAL
+// =========================================
+
+// Retrieve courses belonging to the connected Canvas account.
+async function loadCanvasCourses() {
     const button = element("loadCanvasCourses");
     const container = element("canvasCourseList");
 
@@ -23,6 +33,18 @@ element("loadCanvasCourses").addEventListener("click", async () => {
     button.textContent = "Loading...";
 
     try {
+        // Verify that Canvas is connected.
+        const status = await getCanvasStatus();
+
+        if (!status.connected) {
+            container.textContent = "Connect your Canvas account first.";
+
+            await initializeCanvasAuth();
+
+            return;
+        }
+
+        // Request courses from the ASP.NET backend.
         const courses = await get("/canvas/courses");
 
         container.replaceChildren();
@@ -32,18 +54,25 @@ element("loadCanvasCourses").addEventListener("click", async () => {
             return;
         }
 
+        // Display each returned course.
         for (const course of courses) {
             const item = document.createElement("div");
+
             item.className = "course-item";
 
             const name = document.createElement("h3");
+
             name.textContent = course.name;
 
             const code = document.createElement("p");
-            code.textContent = course.courseCode || "No course code";
+
+            code.textContent =
+                course.courseCode || "No course code";
 
             const id = document.createElement("p");
-            id.textContent = `Canvas ID: ${course.canvasCourseId}`;
+
+            id.textContent =
+                `Canvas ID: ${course.canvasCourseId}`;
 
             const useCourse = document.createElement("button");
 
@@ -51,21 +80,30 @@ element("loadCanvasCourses").addEventListener("click", async () => {
             useCourse.className = "btn btn-secondary btn-small";
             useCourse.textContent = "Use Class Name";
 
+            // Transfer the Canvas course name into a class entry.
             useCourse.addEventListener("click", () => {
                 let input = Array.from(
-                    document.querySelectorAll('[name="className"]')
+                    document.querySelectorAll(
+                        '[name="className"]'
+                    )
                 ).find(field => !field.value.trim());
 
+                // Create a new class entry when necessary.
                 if (!input) {
                     const entry = addClassEntry();
 
-                    input = entry.querySelector('[name="className"]');
+                    input = entry.querySelector(
+                        '[name="className"]'
+                    );
                 }
 
                 input.value = course.name;
+
                 input.focus();
 
-                showMessage("Enter the meeting days and times for this class.");
+                showMessage(
+                    "Enter the meeting days and times for this class."
+                );
             });
 
             item.append(name, code, id, useCourse);
@@ -73,16 +111,42 @@ element("loadCanvasCourses").addEventListener("click", async () => {
             container.appendChild(item);
         }
 
-        showMessage("Canvas courses loaded successfully.");
+        showMessage(
+            `${courses.length} Canvas courses loaded successfully.`
+        );
     } catch (error) {
+        container.replaceChildren();
+
         showMessage(error.message, "error");
     } finally {
-        button.disabled = false;
         button.textContent = "Load Canvas Courses";
-    }
-});
 
-// Read an uploaded ICS file and send its contents to the backend.
+        // Recheck whether the connection is still active.
+        try {
+            const status = await getCanvasStatus();
+
+            button.disabled = !status.connected;
+
+            if (!status.connected) {
+                await initializeCanvasAuth();
+            }
+        } catch {
+            button.disabled = true;
+        }
+    }
+}
+
+// Connect the Canvas course button.
+element("loadCanvasCourses").addEventListener(
+    "click",
+    loadCanvasCourses
+);
+
+// =========================================
+// CALENDAR FILE IMPORT
+// =========================================
+
+// Read an uploaded ICS calendar file.
 handleForm("importScheduleForm", async form => {
     const userId = readId("scheduleUserId");
 
@@ -102,8 +166,9 @@ handleForm("importScheduleForm", async form => {
         throw new Error("The calendar file is empty.");
     }
 
+    // Importing replaces existing busy blocks.
     const confirmed = confirm(
-        `Replace the existing busy times for user ${userId} ` +
+        `Replace all existing busy times for user ${userId} ` +
         "with this calendar?"
     );
 
@@ -120,18 +185,24 @@ handleForm("importScheduleForm", async form => {
     form.reset();
 
     showMessage(
-        `Calendar imported. ${schedule.busyBlocks.length} busy blocks saved.`
+        `Calendar imported. ` +
+        `${schedule.busyBlocks.length} busy blocks saved.`
     );
 });
 
-// Create another entry based on an existing form section.
+// =========================================
+// DYNAMIC FORM ENTRIES
+// =========================================
+
+// Duplicate a class or busy time entry.
 function duplicateEntry(containerId, selector, buttonText) {
     const container = element(containerId);
 
     const original = container.querySelector(selector);
+
     const copy = original.cloneNode(true);
 
-    // Clear the values copied from the original entry.
+    // Clear values copied from the original entry.
     for (const input of copy.querySelectorAll("input")) {
         if (input.type === "checkbox") {
             input.checked = false;
@@ -140,6 +211,7 @@ function duplicateEntry(containerId, selector, buttonText) {
         }
     }
 
+    // Add a button to remove this entry.
     const removeButton = document.createElement("button");
 
     removeButton.type = "button";
@@ -157,6 +229,20 @@ function duplicateEntry(containerId, selector, buttonText) {
     return copy;
 }
 
+// Remove additional entries after a successful submission.
+function resetEntries(selector) {
+    document.querySelectorAll(selector)
+        .forEach((entry, index) => {
+            if (index > 0) {
+                entry.remove();
+            }
+        });
+}
+
+// =========================================
+// RECURRING CLASS SCHEDULES
+// =========================================
+
 // Add another recurring class.
 function addClassEntry() {
     return duplicateEntry(
@@ -166,6 +252,7 @@ function addClassEntry() {
     );
 }
 
+// Connect the add class button.
 element("addClass").addEventListener("click", () => {
     addClassEntry();
 });
@@ -177,14 +264,22 @@ handleForm("classTimesForm", async form => {
     const semesterStart = element("semesterStart").value;
     const semesterEnd = element("semesterEnd").value;
 
+    // Validate semester dates.
+    if (!semesterStart || !semesterEnd) {
+        throw new Error("Enter both semester dates.");
+    }
+
     if (semesterEnd < semesterStart) {
-        throw new Error("Check the semester dates.");
+        throw new Error(
+            "The semester end date cannot precede its start date."
+        );
     }
 
     const classes = [];
 
     const entries = document.querySelectorAll(".class-entry");
 
+    // Retrieve information from every class entry.
     for (const entry of entries) {
         const name = entry
             .querySelector('[name="className"]')
@@ -202,18 +297,26 @@ handleForm("classTimesForm", async form => {
             entry.querySelectorAll('[name="days"]:checked')
         ).map(day => day.value);
 
+        // Validate each class.
         if (!name) {
-            throw new Error("Enter a name for every class.");
+            throw new Error(
+                "Enter a name for every class."
+            );
         }
 
         if (days.length === 0) {
-            throw new Error(`Select meeting days for ${name}.`);
+            throw new Error(
+                `Select meeting days for ${name}.`
+            );
         }
 
-        if (endTime <= startTime) {
-            throw new Error(`Check the time range for ${name}.`);
+        if (!startTime || !endTime || endTime <= startTime) {
+            throw new Error(
+                `Check the time range for ${name}.`
+            );
         }
 
+        // Construct the class request object.
         classes.push({
             name: name,
             days: days,
@@ -222,6 +325,7 @@ handleForm("classTimesForm", async form => {
         });
     }
 
+    // Submit the class schedule to the backend.
     const result = await post("/schedules/class-times", {
         userId: userId,
         semesterStart: semesterStart,
@@ -231,19 +335,17 @@ handleForm("classTimesForm", async form => {
 
     form.reset();
 
-    // Keep only the original class entry.
-    document.querySelectorAll(".class-entry")
-        .forEach((entry, index) => {
-            if (index > 0) {
-                entry.remove();
-            }
-        });
+    resetEntries(".class-entry");
 
     showMessage(
         `${result.blocksAdded} class meetings added. ` +
         `${result.totalBlocks} total busy blocks saved.`
     );
 });
+
+// =========================================
+// MANUAL BUSY TIMES
+// =========================================
 
 // Add another manual busy time.
 element("addBusyBlock").addEventListener("click", () => {
@@ -254,7 +356,7 @@ element("addBusyBlock").addEventListener("click", () => {
     );
 });
 
-// Save manually entered busy times.
+// Submit manually entered busy blocks.
 handleForm("busyBlockForm", async form => {
     const userId = readId("scheduleUserId");
 
@@ -263,8 +365,13 @@ handleForm("busyBlockForm", async form => {
     const busyBlocks = [];
 
     for (const entry of entries) {
-        const start = entry.querySelector('[name="start"]').value;
-        const end = entry.querySelector('[name="end"]').value;
+        const start = entry.querySelector(
+            '[name="start"]'
+        ).value;
+
+        const end = entry.querySelector(
+            '[name="end"]'
+        ).value;
 
         validateTimeRange(start, end);
 
@@ -274,9 +381,10 @@ handleForm("busyBlockForm", async form => {
         });
     }
 
+    // Confirm replacement of existing schedule information.
     const confirmed = confirm(
-        `Replace all existing busy times for user ${userId} ` +
-        "with the entered times?"
+        `Replace all existing busy times for user ${userId}, ` +
+        "including saved class meetings, with the entered times?"
     );
 
     if (!confirmed) {
@@ -291,12 +399,30 @@ handleForm("busyBlockForm", async form => {
 
     form.reset();
 
-    document.querySelectorAll(".busy-block")
-        .forEach((entry, index) => {
-            if (index > 0) {
-                entry.remove();
-            }
-        });
+    resetEntries(".busy-block");
 
     showMessage("Busy times saved successfully.");
 });
+
+// =========================================
+// PAGE INITIALIZATION
+// =========================================
+
+// Initialize Canvas authorization when the page loads.
+async function initializeSchedule() {
+    const parameters = new URLSearchParams(
+        window.location.search
+    );
+
+    const justConnected =
+        parameters.get("canvas") === "connected";
+
+    await initializeCanvasAuth();
+
+    // Automatically retrieve courses after a successful OAuth login.
+    if (justConnected && !element("loadCanvasCourses").disabled) {
+        await loadCanvasCourses();
+    }
+}
+
+initializeSchedule();
