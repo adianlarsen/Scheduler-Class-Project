@@ -1,236 +1,226 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Tasks | Group Scheduler</title>
 
-    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/main.css" />
     <script type="module" src="js/tasks.js"></script>
-</head>
+  </head>
 
-<body>
+  <body>
     <nav class="navbar" aria-label="Main navigation">
-        <a href="index.html" class="brand">Group Scheduler</a>
+      <a href="index.html" class="brand">Group Scheduler</a>
 
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="groups.html">Groups</a></li>
-            <li><a href="schedule.html">My Schedule</a></li>
-            <li><a href="meetings.html">Meetings</a></li>
-            <li><a href="tasks.html" class="active"
-                   aria-current="page">Tasks</a></li>
-            <li><a href="workSessions.html">Work Sessions</a></li>
-        </ul>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li>
+          <a href="calendar.html">Calendar</a>
+        </li>
+        <li><a href="groups.html">Groups</a></li>
+        <li><a href="schedule.html">My Schedule</a></li>
+        <li><a href="meetings.html">Meetings</a></li>
+        <li>
+          <a href="tasks.html" class="active" aria-current="page">Tasks</a>
+        </li>
+        <li><a href="workSessions.html">Work Sessions</a></li>
+      </ul>
     </nav>
 
     <main class="container">
+      <header class="page-header">
+        <h1>Task Board</h1>
+        <p>Assign responsibilities and track your group's progress.</p>
+      </header>
 
-        <header class="page-header">
-            <h1>Task Board</h1>
-            <p>Assign responsibilities and track your group's progress.</p>
-        </header>
+      <div id="message" class="message" role="status"></div>
 
-        <div id="message" class="message" role="status"></div>
+      <!-- Load a group's task board -->
+      <section class="card section-spacing">
+        <form id="loadTasksForm">
+          <div class="form-group">
+            <label for="boardGroupId">Group ID</label>
 
-        <!-- Load a group's task board -->
-        <section class="card section-spacing">
+            <input
+              type="number"
+              id="boardGroupId"
+              name="groupId"
+              min="1"
+              required
+            />
+          </div>
 
-            <form id="loadTasksForm">
+          <button type="submit" class="btn">Load Task Board</button>
+        </form>
+      </section>
 
-                <div class="form-group">
-                    <label for="boardGroupId">Group ID</label>
+      <!-- Kanban board -->
+      <section class="task-board" aria-label="Group tasks">
+        <div class="task-column">
+          <h3>To Do</h3>
 
-                    <input type="number"
-                           id="boardGroupId"
-                           name="groupId"
-                           min="1"
-                           required>
-                </div>
+          <div id="toDoTasks">
+            <p class="empty-state">No tasks loaded.</p>
+          </div>
+        </div>
 
-                <button type="submit" class="btn">
-                    Load Task Board
-                </button>
-            </form>
-        </section>
+        <div class="task-column in-progress">
+          <h3>In Progress</h3>
 
-        <!-- Kanban board -->
-        <section class="task-board" aria-label="Group tasks">
+          <div id="inProgressTasks">
+            <p class="empty-state">No tasks loaded.</p>
+          </div>
+        </div>
 
-            <div class="task-column">
-                <h3>To Do</h3>
+        <div class="task-column review">
+          <h3>Review</h3>
 
-                <div id="toDoTasks">
-                    <p class="empty-state">No tasks loaded.</p>
-                </div>
+          <div id="reviewTasks">
+            <p class="empty-state">No tasks loaded.</p>
+          </div>
+        </div>
+
+        <div class="task-column done">
+          <h3>Done</h3>
+
+          <div id="doneTasks">
+            <p class="empty-state">No tasks loaded.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Create a new task -->
+      <section class="card">
+        <h2>Create Task</h2>
+
+        <form id="createTaskForm" method="post">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="taskGroupId">Group ID</label>
+
+              <input
+                type="number"
+                id="taskGroupId"
+                name="groupId"
+                min="1"
+                required
+              />
             </div>
 
-            <div class="task-column in-progress">
-                <h3>In Progress</h3>
+            <div class="form-group">
+              <label for="taskName">Task Name</label>
 
-                <div id="inProgressTasks">
-                    <p class="empty-state">No tasks loaded.</p>
-                </div>
+              <input
+                type="text"
+                id="taskName"
+                name="name"
+                placeholder="Complete frontend"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="taskDescription">Description</label>
+
+            <textarea
+              id="taskDescription"
+              name="description"
+              placeholder="Describe the work involved."
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="taskDate">Due Date</label>
+
+              <input type="datetime-local" id="taskDate" name="date" />
             </div>
 
-            <div class="task-column review">
-                <h3>Review</h3>
+            <div class="form-group">
+              <label for="taskPriority">Priority</label>
 
-                <div id="reviewTasks">
-                    <p class="empty-state">No tasks loaded.</p>
-                </div>
+              <select id="taskPriority" name="priority">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="estimatedHours">Estimated Hours</label>
+
+              <input
+                type="number"
+                id="estimatedHours"
+                name="estimatedHours"
+                min="0"
+                step="0.25"
+                value="1"
+                required
+              />
             </div>
 
-            <div class="task-column done">
-                <h3>Done</h3>
+            <div class="form-group">
+              <label for="taskMeetingId"> Meeting ID (Optional) </label>
 
-                <div id="doneTasks">
-                    <p class="empty-state">No tasks loaded.</p>
-                </div>
+              <input
+                type="number"
+                id="taskMeetingId"
+                name="meetingId"
+                min="1"
+              />
             </div>
-        </section>
+          </div>
 
-        <!-- Create a new task -->
-        <section class="card">
-            <h2>Create Task</h2>
+          <div class="form-group">
+            <label for="taskMembers">Assign Members</label>
 
-            <form id="createTaskForm" method="post">
+            <select id="taskMembers" name="memberIds" multiple></select>
 
-                <div class="form-row">
+            <small class="help-text">
+              Load a group to select members. Hold Command or Ctrl to select
+              multiple people.
+            </small>
+          </div>
 
-                    <div class="form-group">
-                        <label for="taskGroupId">Group ID</label>
+          <button type="submit" class="btn">Create Task</button>
+        </form>
+      </section>
 
-                        <input type="number"
-                               id="taskGroupId"
-                               name="groupId"
-                               min="1"
-                               required>
-                    </div>
+      <!-- Reusable task card -->
+      <template id="taskCardTemplate">
+        <article class="task-card">
+          <span class="badge task-priority"></span>
 
-                    <div class="form-group">
-                        <label for="taskName">Task Name</label>
+          <h4 class="task-name"></h4>
 
-                        <input type="text"
-                               id="taskName"
-                               name="name"
-                               placeholder="Complete frontend"
-                               required>
-                    </div>
-                </div>
+          <p class="task-id"></p>
+          <p class="task-description"></p>
+          <p class="task-due-date"></p>
+          <p class="task-hours"></p>
+          <p class="task-members"></p>
 
-                <div class="form-group">
-                    <label for="taskDescription">Description</label>
+          <div class="button-group">
+            <button
+              type="button"
+              class="btn btn-secondary btn-small previous-status"
+            >
+              Previous
+            </button>
 
-                    <textarea id="taskDescription"
-                              name="description"
-                              placeholder="Describe the work involved."></textarea>
-                </div>
-
-                <div class="form-row">
-
-                    <div class="form-group">
-                        <label for="taskDate">Due Date</label>
-
-                        <input type="datetime-local"
-                               id="taskDate"
-                               name="date">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="taskPriority">Priority</label>
-
-                        <select id="taskPriority" name="priority">
-                            <option value="Low">Low</option>
-                            <option value="Medium" selected>Medium</option>
-                            <option value="High">High</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-row">
-
-                    <div class="form-group">
-                        <label for="estimatedHours">Estimated Hours</label>
-
-                        <input type="number"
-                               id="estimatedHours"
-                               name="estimatedHours"
-                               min="0"
-                               step="0.25"
-                               value="1"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="taskMeetingId">
-                            Meeting ID (Optional)
-                        </label>
-
-                        <input type="number"
-                               id="taskMeetingId"
-                               name="meetingId"
-                               min="1">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="taskMembers">Assign Members</label>
-
-                    <select id="taskMembers"
-                            name="memberIds"
-                            multiple>
-                    </select>
-
-                    <small class="help-text">
-                        Load a group to select members.
-                        Hold Command or Ctrl to select multiple people.
-                    </small>
-                </div>
-
-                <button type="submit" class="btn">
-                    Create Task
-                </button>
-            </form>
-        </section>
-
-        <!-- Reusable task card -->
-        <template id="taskCardTemplate">
-
-            <article class="task-card">
-
-                <span class="badge task-priority"></span>
-
-                <h4 class="task-name"></h4>
-
-                <p class="task-id"></p>
-                <p class="task-description"></p>
-                <p class="task-due-date"></p>
-                <p class="task-hours"></p>
-                <p class="task-members"></p>
-
-                <div class="button-group">
-
-                    <button type="button"
-                            class="btn btn-secondary btn-small previous-status">
-                        Previous
-                    </button>
-
-                    <button type="button"
-                            class="btn btn-small next-status">
-                        Next
-                    </button>
-
-                </div>
-            </article>
-
-        </template>
+            <button type="button" class="btn btn-small next-status">
+              Next
+            </button>
+          </div>
+        </article>
+      </template>
     </main>
 
-    <footer class="footer">
-        Group Scheduler &copy; 2026
-    </footer>
-</body>
+    <footer class="footer">Group Scheduler &copy; 2026</footer>
+  </body>
 </html>

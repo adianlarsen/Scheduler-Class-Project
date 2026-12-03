@@ -1,196 +1,198 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Meetings | Group Scheduler</title>
 
-    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/main.css" />
     <script type="module" src="js/meetings.js"></script>
-</head>
+  </head>
 
-<body>
+  <body>
     <nav class="navbar" aria-label="Main navigation">
-        <a href="index.html" class="brand">Group Scheduler</a>
+      <a href="index.html" class="brand">Group Scheduler</a>
 
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="groups.html">Groups</a></li>
-            <li><a href="schedule.html">My Schedule</a></li>
-            <li><a href="meetings.html" class="active"
-                   aria-current="page">Meetings</a></li>
-            <li><a href="tasks.html">Tasks</a></li>
-            <li><a href="workSessions.html">Work Sessions</a></li>
-        </ul>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li>
+          <a href="calendar.html">Calendar</a>
+        </li>
+        <li><a href="groups.html">Groups</a></li>
+        <li><a href="schedule.html">My Schedule</a></li>
+        <li>
+          <a href="meetings.html" class="active" aria-current="page"
+            >Meetings</a
+          >
+        </li>
+        <li><a href="tasks.html">Tasks</a></li>
+        <li><a href="workSessions.html">Work Sessions</a></li>
+      </ul>
     </nav>
 
     <main class="container">
+      <header class="page-header">
+        <h1>Group Meetings</h1>
+        <p>Find a shared opening and schedule a meeting.</p>
+      </header>
 
-        <header class="page-header">
-            <h1>Group Meetings</h1>
-            <p>Find a shared opening and schedule a meeting.</p>
-        </header>
+      <div id="message" class="message" role="status"></div>
 
-        <div id="message" class="message" role="status"></div>
+      <div class="grid">
+        <!-- Common availability search -->
+        <section class="card">
+          <h2>Find Common Availability</h2>
 
-        <div class="grid">
+          <form id="availabilityForm">
+            <div class="form-group">
+              <label for="availabilityGroupId">Group ID</label>
 
-            <!-- Common availability search -->
-            <section class="card">
-                <h2>Find Common Availability</h2>
-
-                <form id="availabilityForm">
-
-                    <div class="form-group">
-                        <label for="availabilityGroupId">Group ID</label>
-
-                        <input type="number"
-                               id="availabilityGroupId"
-                               name="groupId"
-                               min="1"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="availabilityStart">Search From</label>
-
-                        <input type="datetime-local"
-                               id="availabilityStart"
-                               name="start"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="availabilityEnd">Search Until</label>
-
-                        <input type="datetime-local"
-                               id="availabilityEnd"
-                               name="end"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="minMinutes">
-                            Minimum Meeting Length in Minutes
-                        </label>
-
-                        <input type="number"
-                               id="minMinutes"
-                               name="minMinutes"
-                               min="1"
-                               value="30"
-                               required>
-                    </div>
-
-                    <button type="submit" class="btn">
-                        Find Available Times
-                    </button>
-                </form>
-            </section>
-
-            <!-- Create a meeting -->
-            <section class="card">
-                <h2>Schedule Meeting</h2>
-
-                <form id="meetingForm" method="post">
-
-                    <div class="form-group">
-                        <label for="meetingGroupId">Group ID</label>
-
-                        <input type="number"
-                               id="meetingGroupId"
-                               name="groupId"
-                               min="1"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="meetingTitle">Meeting Title</label>
-
-                        <input type="text"
-                               id="meetingTitle"
-                               name="title"
-                               placeholder="Project Checkpoint"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="meetingStart">Start Time</label>
-
-                        <input type="datetime-local"
-                               id="meetingStart"
-                               name="start"
-                               required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="meetingEnd">End Time</label>
-
-                        <input type="datetime-local"
-                               id="meetingEnd"
-                               name="end"
-                               required>
-                    </div>
-
-                    <button type="submit" class="btn">
-                        Schedule Meeting
-                    </button>
-                </form>
-            </section>
-
-            <!-- Availability search results -->
-            <section class="card full-width">
-                <h2>Available Times</h2>
-
-                <div id="availabilityResults"
-                     class="availability-list"
-                     aria-live="polite">
-
-                    <p class="empty-state">
-                        Search for a date range to see common availability.
-                    </p>
-
-                </div>
-            </section>
-
-            <!-- Newly created meeting confirmation -->
-            <section class="card full-width"
-                     id="meetingConfirmation"
-                     hidden>
-
-                <h2>Meeting Scheduled</h2>
-
-                <p>Meeting ID: <strong id="createdMeetingId"></strong></p>
-                <p>Title: <span id="createdMeetingTitle"></span></p>
-                <p>Start: <span id="createdMeetingStart"></span></p>
-                <p>End: <span id="createdMeetingEnd"></span></p>
-            </section>
-
-        </div>
-
-        <template id="availabilityTemplate">
-
-            <div class="availability-item">
-
-                <div>
-                    <h3 class="available-date"></h3>
-                    <p class="available-time"></p>
-                </div>
-
-                <button type="button"
-                        class="btn btn-small select-time">
-                    Select Time
-                </button>
-
+              <input
+                type="number"
+                id="availabilityGroupId"
+                name="groupId"
+                min="1"
+                required
+              />
             </div>
 
-        </template>
+            <div class="form-group">
+              <label for="availabilityStart">Search From</label>
+
+              <input
+                type="datetime-local"
+                id="availabilityStart"
+                name="start"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="availabilityEnd">Search Until</label>
+
+              <input
+                type="datetime-local"
+                id="availabilityEnd"
+                name="end"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="minMinutes">
+                Minimum Meeting Length in Minutes
+              </label>
+
+              <input
+                type="number"
+                id="minMinutes"
+                name="minMinutes"
+                min="1"
+                value="30"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn">Find Available Times</button>
+          </form>
+        </section>
+
+        <!-- Create a meeting -->
+        <section class="card">
+          <h2>Schedule Meeting</h2>
+
+          <form id="meetingForm" method="post">
+            <div class="form-group">
+              <label for="meetingGroupId">Group ID</label>
+
+              <input
+                type="number"
+                id="meetingGroupId"
+                name="groupId"
+                min="1"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="meetingTitle">Meeting Title</label>
+
+              <input
+                type="text"
+                id="meetingTitle"
+                name="title"
+                placeholder="Project Checkpoint"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="meetingStart">Start Time</label>
+
+              <input
+                type="datetime-local"
+                id="meetingStart"
+                name="start"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="meetingEnd">End Time</label>
+
+              <input
+                type="datetime-local"
+                id="meetingEnd"
+                name="end"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn">Schedule Meeting</button>
+          </form>
+        </section>
+
+        <!-- Availability search results -->
+        <section class="card full-width">
+          <h2>Available Times</h2>
+
+          <div
+            id="availabilityResults"
+            class="availability-list"
+            aria-live="polite"
+          >
+            <p class="empty-state">
+              Search for a date range to see common availability.
+            </p>
+          </div>
+        </section>
+
+        <!-- Newly created meeting confirmation -->
+        <section class="card full-width" id="meetingConfirmation" hidden>
+          <h2>Meeting Scheduled</h2>
+
+          <p>Meeting ID: <strong id="createdMeetingId"></strong></p>
+          <p>Title: <span id="createdMeetingTitle"></span></p>
+          <p>Start: <span id="createdMeetingStart"></span></p>
+          <p>End: <span id="createdMeetingEnd"></span></p>
+        </section>
+      </div>
+
+      <template id="availabilityTemplate">
+        <div class="availability-item">
+          <div>
+            <h3 class="available-date"></h3>
+            <p class="available-time"></p>
+          </div>
+
+          <button type="button" class="btn btn-small select-time">
+            Select Time
+          </button>
+        </div>
+      </template>
     </main>
 
-    <footer class="footer">
-        Group Scheduler &copy; 2026
-    </footer>
-</body>
+    <footer class="footer">Group Scheduler &copy; 2026</footer>
+  </body>
 </html>

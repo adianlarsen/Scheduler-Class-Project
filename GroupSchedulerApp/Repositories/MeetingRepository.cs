@@ -112,4 +112,29 @@ public class MeetingRepository
             .Where(w => w.TaskItemId == taskItemId)
             .OrderBy(w => w.Start)
             .ToList());
+
+    // Retrieve work sessions involving any member of a group.
+    public List<WorkSession> FindWorkSessionsForGroupMembers(int groupId)
+    {
+        return _store.Read(data =>
+        {
+            var group = data.Groups
+                .FirstOrDefault(g => g.Id == groupId);
+
+            if (group == null)
+            {
+                return new List<WorkSession>();
+            }
+
+            var memberIds = group.Members
+                .Select(m => m.Id)
+                .ToHashSet();
+
+            return data.WorkSessions
+                .Where(w => w.Members.Any(
+                    m => memberIds.Contains(m.Id)))
+                .OrderBy(w => w.Start)
+                .ToList();
+        });
+    }
 }
