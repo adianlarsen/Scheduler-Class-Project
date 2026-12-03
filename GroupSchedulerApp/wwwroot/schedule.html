@@ -1,421 +1,299 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>My Schedule | Group Scheduler</title>
 
-    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/main.css" />
     <script type="module" src="js/schedule.js"></script>
-</head>
+  </head>
 
-<body>
-
+  <body>
     <!-- Main navigation -->
     <nav class="navbar" aria-label="Main navigation">
+      <a href="index.html" class="brand"> Group Scheduler </a>
 
-        <a href="index.html" class="brand">
-            Group Scheduler
-        </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li>
+          <a href="calendar.html">Calendar</a>
+        </li>
+        <li><a href="groups.html">Groups</a></li>
 
-        <ul class="nav-links">
+        <li>
+          <a href="schedule.html" class="active" aria-current="page">
+            My Schedule
+          </a>
+        </li>
 
-            <li><a href="index.html">Home</a></li>
-            <li><a href="groups.html">Groups</a></li>
-
-            <li>
-                <a href="schedule.html"
-                   class="active"
-                   aria-current="page">
-                    My Schedule
-                </a>
-            </li>
-
-            <li><a href="meetings.html">Meetings</a></li>
-            <li><a href="tasks.html">Tasks</a></li>
-            <li><a href="workSessions.html">Work Sessions</a></li>
-
-        </ul>
-
+        <li><a href="meetings.html">Meetings</a></li>
+        <li><a href="tasks.html">Tasks</a></li>
+        <li><a href="workSessions.html">Work Sessions</a></li>
+      </ul>
     </nav>
 
     <main class="container">
+      <header class="page-header">
+        <h1>My Schedule</h1>
 
-        <header class="page-header">
+        <p>
+          Enter your commitments to help your group find available meeting
+          times.
+        </p>
+      </header>
 
-            <h1>My Schedule</h1>
+      <!-- Success and error messages -->
+      <div id="message" class="message" role="status"></div>
 
-            <p>
-                Enter your commitments to help your group
-                find available meeting times.
-            </p>
+      <!-- Current scheduler user -->
+      <section class="card section-spacing">
+        <div class="form-group">
+          <label for="scheduleUserId"> Your Scheduler User ID </label>
 
-        </header>
+          <input type="number" id="scheduleUserId" min="1" required />
 
-        <!-- Success and error messages -->
-        <div id="message" class="message" role="status"></div>
+          <small class="help-text">
+            This is the user ID assigned by Group Scheduler.
+          </small>
+        </div>
+      </section>
 
-        <!-- Current scheduler user -->
-        <section class="card section-spacing">
+      <div class="grid">
+        <!-- Canvas OAuth and course retrieval -->
+        <section class="card">
+          <h2>Canvas Courses</h2>
 
-            <div class="form-group">
+          <p id="canvasStatus" aria-live="polite">
+            Checking Canvas connection...
+          </p>
 
-                <label for="scheduleUserId">
-                    Your Scheduler User ID
-                </label>
+          <div class="button-group">
+            <button type="button" class="btn" id="canvasLogin" disabled>
+              Sign in with Canvas
+            </button>
 
-                <input type="number"
-                       id="scheduleUserId"
-                       min="1"
-                       required>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              id="canvasLogout"
+              hidden
+            >
+              Disconnect Canvas
+            </button>
 
-                <small class="help-text">
-                    This is the user ID assigned by Group Scheduler.
-                </small>
+            <button type="button" class="btn" id="loadCanvasCourses" disabled>
+              Load Canvas Courses
+            </button>
+          </div>
 
-            </div>
-
+          <div id="canvasCourseList" aria-live="polite">
+            <p class="empty-state">No courses loaded.</p>
+          </div>
         </section>
 
-        <div class="grid">
+        <!-- Calendar file import -->
+        <section class="card">
+          <h2>Import Calendar</h2>
 
-            <!-- Canvas OAuth and course retrieval -->
-            <section class="card">
+          <p>Upload an iCalendar file containing your scheduled commitments.</p>
 
-                <h2>Canvas Courses</h2>
+          <form id="importScheduleForm" method="post">
+            <div class="form-group">
+              <label for="calendarFile"> Calendar File </label>
 
-                <p id="canvasStatus" aria-live="polite">
-                    Checking Canvas connection...
-                </p>
+              <input
+                type="file"
+                id="calendarFile"
+                accept=".ics,text/calendar"
+                required
+              />
 
-                <div class="button-group">
+              <small class="help-text">
+                Importing replaces previously saved busy times.
+              </small>
+            </div>
 
-                    <button type="button"
-                            class="btn"
-                            id="canvasLogin"
-                            disabled>
-                        Sign in with Canvas
-                    </button>
+            <button type="submit" class="btn">Import Schedule</button>
+          </form>
+        </section>
 
-                    <button type="button"
-                            class="btn btn-secondary"
-                            id="canvasLogout"
-                            hidden>
-                        Disconnect Canvas
-                    </button>
+        <!-- Recurring class schedule -->
+        <section class="card full-width">
+          <h2>Add Class Schedule</h2>
 
-                    <button type="button"
-                            class="btn"
-                            id="loadCanvasCourses"
-                            disabled>
-                        Load Canvas Courses
-                    </button>
+          <p>
+            Enter semester dates and recurring class times. You can also select
+            course names from Canvas.
+          </p>
 
+          <form id="classTimesForm" method="post">
+            <!-- Semester dates -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="semesterStart"> Semester Start </label>
+
+                <input
+                  type="date"
+                  id="semesterStart"
+                  name="semesterStart"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="semesterEnd"> Semester End </label>
+
+                <input
+                  type="date"
+                  id="semesterEnd"
+                  name="semesterEnd"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Dynamic class entries -->
+            <div id="classEntries">
+              <fieldset class="class-entry">
+                <legend>Class Information</legend>
+
+                <div class="form-group">
+                  <label>
+                    Class Name
+
+                    <input
+                      type="text"
+                      name="className"
+                      placeholder="CS 2420"
+                      required
+                    />
+                  </label>
                 </div>
 
-                <div id="canvasCourseList" aria-live="polite">
+                <!-- Class meeting days -->
+                <fieldset>
+                  <legend>Meeting Days</legend>
 
-                    <p class="empty-state">
-                        No courses loaded.
-                    </p>
+                  <div class="checkbox-group">
+                    <label>
+                      <input type="checkbox" name="days" value="Monday" />
+                      Mon
+                    </label>
 
+                    <label>
+                      <input type="checkbox" name="days" value="Tuesday" />
+                      Tue
+                    </label>
+
+                    <label>
+                      <input type="checkbox" name="days" value="Wednesday" />
+                      Wed
+                    </label>
+
+                    <label>
+                      <input type="checkbox" name="days" value="Thursday" />
+                      Thu
+                    </label>
+
+                    <label>
+                      <input type="checkbox" name="days" value="Friday" />
+                      Fri
+                    </label>
+
+                    <label>
+                      <input type="checkbox" name="days" value="Saturday" />
+                      Sat
+                    </label>
+
+                    <label>
+                      <input type="checkbox" name="days" value="Sunday" />
+                      Sun
+                    </label>
+                  </div>
+                </fieldset>
+
+                <!-- Class start and end times -->
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>
+                      Start Time
+
+                      <input type="time" name="startTime" required />
+                    </label>
+                  </div>
+
+                  <div class="form-group">
+                    <label>
+                      End Time
+
+                      <input type="time" name="endTime" required />
+                    </label>
+                  </div>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="button-group">
+              <button type="button" id="addClass" class="btn btn-secondary">
+                Add Another Class
+              </button>
+
+              <button type="submit" class="btn">Save Class Schedule</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Manual busy time entry -->
+        <section class="card full-width">
+          <h2>Enter Busy Times</h2>
+
+          <p>
+            Enter other commitments such as work shifts, appointments or
+            personal activities.
+          </p>
+
+          <form id="busyBlockForm" method="post">
+            <div id="busyBlockEntries">
+              <div class="form-row busy-block">
+                <div class="form-group">
+                  <label>
+                    Start
+
+                    <input type="datetime-local" name="start" required />
+                  </label>
                 </div>
 
-            </section>
-
-            <!-- Calendar file import -->
-            <section class="card">
-
-                <h2>Import Calendar</h2>
-
-                <p>
-                    Upload an iCalendar file containing
-                    your scheduled commitments.
-                </p>
-
-                <form id="importScheduleForm" method="post">
-
-                    <div class="form-group">
-
-                        <label for="calendarFile">
-                            Calendar File
-                        </label>
-
-                        <input type="file"
-                               id="calendarFile"
-                               accept=".ics,text/calendar"
-                               required>
-
-                        <small class="help-text">
-                            Importing replaces previously saved busy times.
-                        </small>
-
-                    </div>
-
-                    <button type="submit" class="btn">
-                        Import Schedule
-                    </button>
-
-                </form>
-
-            </section>
-
-            <!-- Recurring class schedule -->
-            <section class="card full-width">
-
-                <h2>Add Class Schedule</h2>
-
-                <p>
-                    Enter semester dates and recurring class times.
-                    You can also select course names from Canvas.
-                </p>
-
-                <form id="classTimesForm" method="post">
-
-                    <!-- Semester dates -->
-                    <div class="form-row">
-
-                        <div class="form-group">
-
-                            <label for="semesterStart">
-                                Semester Start
-                            </label>
-
-                            <input type="date"
-                                   id="semesterStart"
-                                   name="semesterStart"
-                                   required>
-
-                        </div>
-
-                        <div class="form-group">
-
-                            <label for="semesterEnd">
-                                Semester End
-                            </label>
-
-                            <input type="date"
-                                   id="semesterEnd"
-                                   name="semesterEnd"
-                                   required>
-
-                        </div>
-
-                    </div>
-
-                    <!-- Dynamic class entries -->
-                    <div id="classEntries">
-
-                        <fieldset class="class-entry">
-
-                            <legend>Class Information</legend>
-
-                            <div class="form-group">
-
-                                <label>
-                                    Class Name
-
-                                    <input type="text"
-                                           name="className"
-                                           placeholder="CS 2420"
-                                           required>
-                                </label>
-
-                            </div>
-
-                            <!-- Class meeting days -->
-                            <fieldset>
-
-                                <legend>Meeting Days</legend>
-
-                                <div class="checkbox-group">
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Monday">
-                                        Mon
-                                    </label>
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Tuesday">
-                                        Tue
-                                    </label>
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Wednesday">
-                                        Wed
-                                    </label>
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Thursday">
-                                        Thu
-                                    </label>
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Friday">
-                                        Fri
-                                    </label>
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Saturday">
-                                        Sat
-                                    </label>
-
-                                    <label>
-                                        <input type="checkbox"
-                                               name="days"
-                                               value="Sunday">
-                                        Sun
-                                    </label>
-
-                                </div>
-
-                            </fieldset>
-
-                            <!-- Class start and end times -->
-                            <div class="form-row">
-
-                                <div class="form-group">
-
-                                    <label>
-                                        Start Time
-
-                                        <input type="time"
-                                               name="startTime"
-                                               required>
-                                    </label>
-
-                                </div>
-
-                                <div class="form-group">
-
-                                    <label>
-                                        End Time
-
-                                        <input type="time"
-                                               name="endTime"
-                                               required>
-                                    </label>
-
-                                </div>
-
-                            </div>
-
-                        </fieldset>
-
-                    </div>
-
-                    <div class="button-group">
-
-                        <button type="button"
-                                id="addClass"
-                                class="btn btn-secondary">
-                            Add Another Class
-                        </button>
-
-                        <button type="submit" class="btn">
-                            Save Class Schedule
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </section>
-
-            <!-- Manual busy time entry -->
-            <section class="card full-width">
-
-                <h2>Enter Busy Times</h2>
-
-                <p>
-                    Enter other commitments such as work shifts,
-                    appointments or personal activities.
-                </p>
-
-                <form id="busyBlockForm" method="post">
-
-                    <div id="busyBlockEntries">
-
-                        <div class="form-row busy-block">
-
-                            <div class="form-group">
-
-                                <label>
-                                    Start
-
-                                    <input type="datetime-local"
-                                           name="start"
-                                           required>
-                                </label>
-
-                            </div>
-
-                            <div class="form-group">
-
-                                <label>
-                                    End
-
-                                    <input type="datetime-local"
-                                           name="end"
-                                           required>
-                                </label>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="form-group">
-
-                        <small class="help-text">
-                            Saving this list replaces all previously
-                            saved busy times, including class meetings.
-                            Include every time you want to keep.
-                        </small>
-
-                    </div>
-
-                    <div class="button-group">
-
-                        <button type="button"
-                                id="addBusyBlock"
-                                class="btn btn-secondary">
-                            Add Another Time
-                        </button>
-
-                        <button type="submit" class="btn">
-                            Replace Busy Times
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </section>
-
-        </div>
-
+                <div class="form-group">
+                  <label>
+                    End
+
+                    <input type="datetime-local" name="end" required />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <small class="help-text">
+                Saving this list replaces all previously saved busy times,
+                including class meetings. Include every time you want to keep.
+              </small>
+            </div>
+
+            <div class="button-group">
+              <button type="button" id="addBusyBlock" class="btn btn-secondary">
+                Add Another Time
+              </button>
+
+              <button type="submit" class="btn">Replace Busy Times</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </main>
 
-    <footer class="footer">
-        Group Scheduler &copy; 2026
-    </footer>
-
-</body>
+    <footer class="footer">Group Scheduler &copy; 2026</footer>
+  </body>
 </html>

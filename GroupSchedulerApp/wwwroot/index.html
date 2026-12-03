@@ -22,16 +22,22 @@
         </a>
 
         <ul class="nav-links">
+
             <li>
-                <a href="index.html" class="active"
-                   aria-current="page">Home</a>
+                <a href="index.html"
+                   class="active"
+                   aria-current="page">
+                    Home
+                </a>
             </li>
 
+            <li><a href="calendar.html">Calendar</a></li>
             <li><a href="groups.html">Groups</a></li>
             <li><a href="schedule.html">My Schedule</a></li>
             <li><a href="meetings.html">Meetings</a></li>
             <li><a href="tasks.html">Tasks</a></li>
             <li><a href="workSessions.html">Work Sessions</a></li>
+
         </ul>
 
     </nav>
@@ -40,51 +46,35 @@
 
         <!-- Dashboard heading -->
         <header class="page-header">
+
             <h1>Dashboard</h1>
 
             <p>
-                Coordinate schedules, meetings and group assignments.
+                Coordinate schedules, organize meetings
+                and manage group assignments.
             </p>
+
         </header>
 
         <!-- Success and error messages -->
         <div id="message" class="message" role="status"></div>
 
-        <!-- Canvas OAuth integration -->
-        <section class="card section-spacing">
-
-            <h2>Canvas Integration</h2>
-
-            <p id="canvasStatus" aria-live="polite">
-                Checking Canvas connection...
-            </p>
-
-            <div class="button-group">
-
-                <button type="button"
-                        id="canvasLogin"
-                        class="btn"
-                        disabled>
-                    Sign in with Canvas
-                </button>
-
-                <button type="button"
-                        id="canvasLogout"
-                        class="btn btn-secondary"
-                        hidden>
-                    Disconnect Canvas
-                </button>
-
-            </div>
-
-        </section>
-
-        <!-- Currently selected user -->
+        <!-- Current scheduler profile -->
         <section class="card section-spacing"
                  id="currentUserCard"
                  hidden>
 
-            <h2>Current Profile</h2>
+            <div class="card-header">
+
+                <h2>Current Profile</h2>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        id="switchUser">
+                    Switch Profile
+                </button>
+
+            </div>
 
             <p>
                 Name:
@@ -101,21 +91,19 @@
                 <strong id="currentUserId"></strong>
             </p>
 
-            <button type="button"
-                    class="btn btn-secondary"
-                    id="switchUser">
-                Switch Profile
-            </button>
-
         </section>
 
         <!-- Profile creation and retrieval -->
         <div class="grid" id="profileForms">
 
-            <!-- Create a new user -->
             <section class="card">
 
                 <h2>Create a Profile</h2>
+
+                <p>
+                    Create a scheduler profile to join groups
+                    and manage your schedule.
+                </p>
 
                 <form id="createUserForm" method="post">
 
@@ -153,14 +141,14 @@
 
             </section>
 
-            <!-- Load existing user -->
+            <!-- Retrieve existing profile -->
             <section class="card">
 
                 <h2>Load Existing Profile</h2>
 
                 <p>
-                    Enter the user ID assigned when you created
-                    your profile.
+                    Enter the user ID assigned when you
+                    created your scheduler profile.
                 </p>
 
                 <form id="loadUserForm">
@@ -173,6 +161,7 @@
                                id="userId"
                                name="userId"
                                min="1"
+                               placeholder="Enter your user ID"
                                required>
 
                     </div>
@@ -187,7 +176,28 @@
 
         </div>
 
-        <!-- Quick navigation -->
+        <!-- Calendar access -->
+        <section class="card section-spacing">
+
+            <div class="card-header">
+
+                <h2>My Calendar</h2>
+
+                <a href="calendar.html" class="btn">
+                    Open Calendar
+                </a>
+
+            </div>
+
+            <p>
+                View your personal schedule, group meetings,
+                upcoming work sessions and assignment deadlines
+                in one place.
+            </p>
+
+        </section>
+
+        <!-- Quick access navigation -->
         <h2>Quick Access</h2>
 
         <section class="quick-links" aria-label="Quick access">
@@ -197,7 +207,8 @@
                 <h3>My Groups</h3>
 
                 <p>
-                    Create a group or join an existing team.
+                    View your groups, create a team
+                    or join an existing group.
                 </p>
 
             </a>
@@ -207,17 +218,19 @@
                 <h3>My Schedule</h3>
 
                 <p>
-                    Import Canvas courses or enter class times.
+                    Import a calendar or enter your
+                    recurring class schedule.
                 </p>
 
             </a>
 
             <a href="meetings.html" class="quick-card">
 
-                <h3>Find Availability</h3>
+                <h3>Group Meetings</h3>
 
                 <p>
-                    Find a time that works for everyone.
+                    Find common availability
+                    and schedule meetings.
                 </p>
 
             </a>
@@ -227,27 +240,62 @@
                 <h3>Task Board</h3>
 
                 <p>
-                    Assign work and track group progress.
+                    Assign responsibilities and track
+                    your group's progress.
                 </p>
 
             </a>
 
         </section>
 
-        <!-- Work session navigation -->
-        <section class="card">
+        <div class="grid">
 
-            <h2>Work Sessions</h2>
+            <!-- Work sessions -->
+            <section class="card">
 
-            <p>
-                Reserve time with group members to complete a task.
-            </p>
+                <h2>Work Sessions</h2>
 
-            <a href="workSessions.html" class="btn">
-                Schedule Work Session
-            </a>
+                <p>
+                    Reserve time with group members
+                    to complete a specific task.
+                </p>
 
-        </section>
+                <a href="workSessions.html" class="btn">
+                    Schedule Work Session
+                </a>
+
+            </section>
+
+            <!-- Canvas OAuth integration -->
+            <section class="card">
+
+                <h2>Canvas Integration</h2>
+
+                <p id="canvasStatus" aria-live="polite">
+                    Checking Canvas connection...
+                </p>
+
+                <div class="button-group">
+
+                    <button type="button"
+                            id="canvasLogin"
+                            class="btn"
+                            disabled>
+                        Sign in with Canvas
+                    </button>
+
+                    <button type="button"
+                            id="canvasLogout"
+                            class="btn btn-secondary"
+                            hidden>
+                        Disconnect Canvas
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
 
     </main>
 

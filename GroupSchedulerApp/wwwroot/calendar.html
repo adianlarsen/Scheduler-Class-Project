@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Calendar | Group Scheduler</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/calendar.css">
+
+    <script type="module" src="js/calendar.js"></script>
+</head>
+
+<body>
+
+    <nav class="navbar">
+
+        <a href="index.html" class="brand">
+            Group Scheduler
+        </a>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="calendar.html" class="active"
+                   aria-current="page">Calendar</a></li>
+            <li><a href="groups.html">Groups</a></li>
+            <li><a href="schedule.html">My Schedule</a></li>
+            <li><a href="meetings.html">Meetings</a></li>
+            <li><a href="tasks.html">Tasks</a></li>
+            <li><a href="workSessions.html">Work Sessions</a></li>
+        </ul>
+
+    </nav>
+
+    <main class="container">
+
+        <header class="page-header">
+            <h1>My Calendar</h1>
+            <p>View your commitments, group meetings and deadlines.</p>
+        </header>
+
+        <div id="message" class="message" role="status"></div>
+
+        <section class="card section-spacing">
+
+            <form id="calendarForm">
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="calendarUserId">User ID</label>
+
+                        <input type="number"
+                               id="calendarUserId"
+                               min="1"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="eventFilter">Event Type</label>
+
+                        <select id="eventFilter">
+                            <option value="All">All Events</option>
+                            <option value="Busy">Personal</option>
+                            <option value="Meeting">Meetings</option>
+                            <option value="Task">Task Deadlines</option>
+                            <option value="WorkSession">Work Sessions</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn">
+                    Load Calendar
+                </button>
+
+            </form>
+
+        </section>
+
+        <section class="card section-spacing">
+
+            <div class="calendar-controls">
+
+                <button id="previousMonth"
+                        class="btn btn-secondary"
+                        type="button">
+                    Previous
+                </button>
+
+                <h2 id="calendarTitle"></h2>
+
+                <div class="button-group">
+
+                    <button id="todayButton"
+                            class="btn btn-secondary"
+                            type="button">
+                        Today
+                    </button>
+
+                    <button id="nextMonth"
+                            class="btn"
+                            type="button">
+                        Next
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="calendar-legend">
+
+                <span class="event-busy">Personal</span>
+                <span class="event-meeting">Meeting</span>
+                <span class="event-task">Deadline</span>
+                <span class="event-worksession">Work Session</span>
+
+            </div>
+
+            <div class="calendar-scroll">
+
+                <div class="calendar-grid" id="calendarGrid">
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="card section-spacing">
+
+            <h2 id="selectedDate">Selected Day</h2>
+
+            <div id="dayEvents"></div>
+
+        </section>
+
+        <section class="card">
+
+            <h2>My Groups</h2>
+
+            <div id="calendarGroups"></div>
+
+        </section>
+
+        <!-- Meeting and work session editor -->
+        <dialog id="eventEditor">
+
+            <form id="editEventForm">
+
+                <h2>Edit Event</h2>
+
+                <div class="form-group" id="titleField">
+
+                    <label for="editTitle">Meeting Title</label>
+
+                    <input type="text" id="editTitle">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="editStart">Start</label>
+
+                    <input type="datetime-local"
+                           id="editStart"
+                           step="1"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="editEnd">End</label>
+
+                    <input type="datetime-local"
+                           id="editEnd"
+                           step="1"
+                           required>
+
+                </div>
+
+                <p id="editError" role="alert"></p>
+
+                <div class="button-group">
+
+                    <button type="submit" class="btn">
+                        Save Changes
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            id="cancelEdit">
+                        Cancel
+                    </button>
+
+                </div>
+
+            </form>
+
+        </dialog>
+
+    </main>
+
+    <footer class="footer">
+        Group Scheduler &copy; 2026
+    </footer>
+
+</body>
+
+</html>

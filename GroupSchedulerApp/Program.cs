@@ -31,6 +31,7 @@ builder.Services.AddScoped<MeetingRepository>();
 builder.Services.AddScoped<ScheduleRepository>();
 builder.Services.AddScoped<TaskRepository>();
 builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<CalendarRepository>();
 
 // Register temporary server-side Canvas storage.
 builder.Services.AddMemoryCache();
