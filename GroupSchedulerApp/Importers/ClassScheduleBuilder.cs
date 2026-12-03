@@ -52,6 +52,7 @@ public static class ClassScheduleBuilder
 
                 blocks.Add(new TimeBlock
                 {
+                    Title = meeting.Name,
                     Start = date + meeting.Start.ToTimeSpan(),
                     End = date + meeting.End.ToTimeSpan()
                 });

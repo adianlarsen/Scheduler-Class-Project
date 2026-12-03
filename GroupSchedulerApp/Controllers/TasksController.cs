@@ -36,6 +36,56 @@ public class TasksController : ControllerBase
     [HttpPost]
     public IActionResult AddTask(CreateTaskRequest request)
     {
+        return SaveTask(0, request);
+    }
+
+    // Retrieve an individual task.
+    [HttpGet("{taskId:int}")]
+    public IActionResult GetTask(int taskId)
+    {
+        var task = _tasks.FindById(taskId);
+
+        if (task == null)
+        {
+            return NotFound("Task not found.");
+        }
+
+        return Ok(task);
+    }
+
+    // Update an existing task.
+    [HttpPut("{taskId:int:min(1)}")]
+    public IActionResult EditTask(
+        int taskId,
+        CreateTaskRequest request)
+    {
+        return SaveTask(taskId, request);
+    }
+
+    // Delete an existing task.
+    [HttpDelete("{taskId:int}")]
+    public IActionResult DeleteTask(int taskId)
+    {
+        try
+        {
+            if (!_tasks.Delete(taskId))
+            {
+                return NotFound("Task not found.");
+            }
+
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    // Shared task creation and editing logic.
+    private IActionResult SaveTask(
+        int taskId,
+        CreateTaskRequest request)
+    {
         if (string.IsNullOrWhiteSpace(request.Name))
             return BadRequest("Task name is required.");
 
@@ -64,6 +114,7 @@ public class TasksController : ControllerBase
 
         var task = new TaskItem
         {
+            Id = taskId,
             GroupId = request.GroupId,
             Name = request.Name.Trim(),
             Description = request.Description?.Trim() ?? "",
@@ -77,7 +128,14 @@ public class TasksController : ControllerBase
         try
         {
             var saved = _tasks.Save(task);
-            return StatusCode(201, saved);
+            if (taskId == 0)
+                return StatusCode(201, saved);
+
+            return Ok(saved);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound("Task not found.");
         }
         catch (ArgumentException ex)
         {

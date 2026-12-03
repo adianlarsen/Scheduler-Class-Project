@@ -63,7 +63,7 @@
       <div class="grid">
         <!-- Canvas OAuth and course retrieval -->
         <section class="card">
-          <h2>Canvas Courses</h2>
+          <h2>Canvas Integration</h2>
 
           <p id="canvasStatus" aria-live="polite">
             Checking Canvas connection...
@@ -94,10 +94,37 @@
         </section>
 
         <!-- Calendar file import -->
-        <section class="card">
+        <section class="card" id="importCalendar">
           <h2>Import Calendar</h2>
 
-          <p>Upload an iCalendar file containing your scheduled commitments.</p>
+          <p>
+            Upload an iCalendar (.ics) file to add scheduled events
+            to your personal calendar.
+          </p>
+
+          <details class="import-instructions">
+
+            <summary>How to import a calendar</summary>
+
+            <ol>
+              <li>Export your calendar as an .ics file.</li>
+              <li>Choose the downloaded file below.</li>
+              <li>Preview the detected events.</li>
+              <li>Confirm the import.</li>
+            </ol>
+
+            <p>
+              For recurring weekly classes, use the class schedule
+              form below. The file importer reads the first occurrence
+              of repeating events.
+            </p>
+
+            <p>
+              Named time zones are interpreted using the server's
+              local time. Review the preview before importing.
+            </p>
+
+          </details>
 
           <form id="importScheduleForm" method="post">
             <div class="form-group">
@@ -111,21 +138,52 @@
               />
 
               <small class="help-text">
-                Importing replaces previously saved busy times.
+                Existing commitments will be preserved. Duplicate events are skipped.
               </small>
             </div>
 
-            <button type="submit" class="btn">Import Schedule</button>
+            <button type="submit" class="btn">
+              Preview Calendar
+            </button>
           </form>
+
+          <div id="calendarPreview" hidden>
+
+            <hr>
+
+            <h3>Import Preview</h3>
+
+            <p id="previewSummary"></p>
+
+            <div id="previewEvents" class="preview-events"></div>
+
+            <div class="button-group">
+
+              <button type="button"
+                      id="confirmCalendarImport"
+                      class="btn">
+                Confirm Import
+              </button>
+
+              <button type="button"
+                      id="cancelCalendarImport"
+                      class="btn btn-secondary">
+                Cancel
+              </button>
+
+            </div>
+
+          </div>
+
         </section>
 
         <!-- Recurring class schedule -->
-        <section class="card full-width">
+        <section class="card full-width" id="manualClasses">
           <h2>Add Class Schedule</h2>
 
           <p>
-            Enter semester dates and recurring class times. You can also select
-            course names from Canvas.
+            Enter semester dates, class names and weekly meeting times.
+            The scheduler will generate your recurring commitments.
           </p>
 
           <form id="classTimesForm" method="post">
@@ -245,51 +303,68 @@
           </form>
         </section>
 
-        <!-- Manual busy time entry -->
+        <!-- Individual personal commitments -->
         <section class="card full-width">
-          <h2>Enter Busy Times</h2>
+
+          <h2>Add Personal Commitment</h2>
 
           <p>
-            Enter other commitments such as work shifts, appointments or
-            personal activities.
+            Add work shifts, appointments or other commitments
+            without replacing your existing schedule.
           </p>
 
-          <form id="busyBlockForm" method="post">
-            <div id="busyBlockEntries">
-              <div class="form-row busy-block">
-                <div class="form-group">
-                  <label>
-                    Start
-
-                    <input type="datetime-local" name="start" required />
-                  </label>
-                </div>
-
-                <div class="form-group">
-                  <label>
-                    End
-
-                    <input type="datetime-local" name="end" required />
-                  </label>
-                </div>
-              </div>
-            </div>
+          <form id="busyBlockForm">
 
             <div class="form-group">
-              <small class="help-text">
-                Saving this list replaces all previously saved busy times,
-                including class meetings. Include every time you want to keep.
-              </small>
+
+              <label for="busyTitle">Commitment Name</label>
+
+              <input type="text"
+                     id="busyTitle"
+                     placeholder="Work shift"
+                     required>
+
+            </div>
+
+            <div class="form-row">
+
+              <div class="form-group">
+
+                <label for="busyStart">Start</label>
+
+                <input type="datetime-local"
+                       id="busyStart"
+                       required>
+
+              </div>
+
+              <div class="form-group">
+
+                <label for="busyEnd">End</label>
+
+                <input type="datetime-local"
+                       id="busyEnd"
+                       required>
+
+              </div>
+
             </div>
 
             <div class="button-group">
-              <button type="button" id="addBusyBlock" class="btn btn-secondary">
-                Add Another Time
+
+              <button type="submit" class="btn">
+                Add Commitment
               </button>
 
-              <button type="submit" class="btn">Replace Busy Times</button>
+              <a href="calendar.html"
+                 class="btn btn-secondary">
+                Manage Calendar
+              </a>
+
             </div>
+
           </form>
+
         </section>
       </div>
     </main>

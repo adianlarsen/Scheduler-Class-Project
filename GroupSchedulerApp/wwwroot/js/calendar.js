@@ -1,6 +1,9 @@
 // Interactive calendar and event management.
 
 import {
+    applyCurrentProfile,
+    put,
+    post,
     get,
     remove,
     element,
@@ -214,6 +217,14 @@ function createParagraph(text) {
 
 // Retrieve the correct endpoint for an editable event.
 function getEventEndpoint(event) {
+    if (event.eventType === "Busy") {
+        if (!event.blockId) {
+            throw new Error("This commitment has no stored ID.");
+        }
+
+        return `/schedules/user/${currentUserId}/blocks/${event.blockId}`;
+    }
+
     if (event.eventType === "Meeting") {
         return `/schedules/meetings/${event.id}`;
     }
@@ -231,7 +242,12 @@ function openEditor(event) {
 
     element("editError").textContent = "";
 
-    const isMeeting = event.eventType === "Meeting";
+    element("editorHeading").textContent =
+        event.isNew ? "Add Commitment" : "Edit Event";
+
+    const isMeeting =
+        event.eventType === "Meeting" ||
+        event.eventType === "Busy";
 
     element("titleField").hidden = !isMeeting;
     element("editTitle").required = isMeeting;
@@ -250,7 +266,9 @@ function openEditor(event) {
 // Delete a meeting or work session.
 async function deleteEvent(event) {
     const confirmed = confirm(
-        `Delete "${event.title}" for all participants?`
+        event.eventType === "Busy"
+            ? `Delete "${event.title}" from your calendar?`
+            : `Delete "${event.title}" for all participants?`
     );
 
     if (!confirmed) {
@@ -353,7 +371,8 @@ function renderDayEvents() {
         }
 
         // Meetings and work sessions can be edited or deleted.
-        if (event.eventType === "Meeting" ||
+        if (event.eventType === "Busy" ||
+            event.eventType === "Meeting" ||
             event.eventType === "WorkSession") {
 
             const buttons = document.createElement("div");
@@ -573,35 +592,37 @@ element("editEventForm").addEventListener("submit", async event => {
             end: end
         };
 
-        if (editingEvent.eventType === "Meeting") {
+        if (editingEvent.eventType === "Meeting" ||
+            editingEvent.eventType === "Busy") {
             body.title = element("editTitle").value.trim();
 
             if (!body.title) {
-                throw new Error("Enter a meeting title.");
+                throw new Error("Enter an event title.");
             }
         }
 
-        const endpoint = getEventEndpoint(editingEvent);
+        const creating = editingEvent.isNew === true;
 
-        const response = await fetch(`/api${endpoint}`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(body)
-        });
+        if (creating) {
+            await post(
+                `/schedules/user/${currentUserId}/blocks`,
+                body
+            );
+        } else {
+            const endpoint = getEventEndpoint(editingEvent);
 
-        if (!response.ok) {
-            const error = await response.text();
-
-            throw new Error(error || "Unable to update event.");
+            await put(endpoint, body);
         }
 
         element("eventEditor").close();
 
         editingEvent = null;
 
-        showMessage("Event updated successfully.");
+        showMessage(
+            creating
+                ? "Commitment added successfully."
+                : "Event updated successfully."
+        );
 
         await loadCalendar();
     } catch (error) {
@@ -615,9 +636,45 @@ element("editEventForm").addEventListener("submit", async event => {
 async function initializeCalendar() {
     currentUserId = getUserId();
 
-    fillInput("calendarUserId", currentUserId);
+    applyCurrentProfile(["calendarUserId"]);
 
     await loadCalendar();
 }
 
 initializeCalendar();
+
+
+// Add a new personal commitment on the selected day.
+element("addCalendarEvent").addEventListener("click", () => {
+    if (!currentUserId) {
+        showMessage("Load a scheduler profile first.", "error");
+        return;
+    }
+
+    const start = new Date(selectedDate);
+
+    start.setHours(9, 0, 0, 0);
+
+    const end = new Date(start);
+
+    end.setHours(10, 0, 0, 0);
+
+    openEditor({
+        eventType: "Busy",
+        title: "",
+        start: start,
+        end: end,
+        isNew: true
+    });
+});
+
+// Open meeting creation using the selected date.
+element("scheduleCalendarMeeting").addEventListener(
+    "click",
+    () => {
+        const date = toDateTimeInput(selectedDate).slice(0, 10);
+
+        window.location.href =
+            `meetings.html?date=${encodeURIComponent(date)}`;
+    }
+);

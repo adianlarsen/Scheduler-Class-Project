@@ -1,6 +1,8 @@
 // Group creation, retrieval and membership management.
 
 import {
+    clearGroup,
+    applyCurrentProfile,
     get,
     post,
     remove,
@@ -22,7 +24,7 @@ let groupRequestVersion = 0;
 let listRequestVersion = 0;
 
 // Populate previously selected IDs.
-fillInput("creatorUserId", getUserId());
+applyCurrentProfile(["creatorUserId", "joinUserId"]);
 fillInput("joinUserId", getUserId());
 fillInput("lookupGroupId", getGroupId());
 
@@ -193,12 +195,20 @@ function displayGroup(group) {
             ".remove-member"
         );
 
+        const isCurrentUser = member.id === getUserId();
+
+        if (isCurrentUser) {
+            removeButton.textContent = "Leave Group";
+        }
+
         // The final group member cannot be removed.
         removeButton.disabled = members.length <= 1;
 
         removeButton.addEventListener("click", async () => {
             const confirmed = confirm(
-                `Remove ${member.name} from ${group.name}?`
+                isCurrentUser
+                    ? `Leave ${group.name}?`
+                    : `Remove ${member.name} from ${group.name}?`
             );
 
             if (!confirmed) {
@@ -211,6 +221,24 @@ function displayGroup(group) {
                 await remove(
                     `/groups/${group.id}/members/${member.id}`
                 );
+
+                if (isCurrentUser) {
+                    if (getGroupId() === group.id) {
+                        clearGroup();
+                    }
+
+                    if (currentGroup?.id === group.id) {
+                        element("closeGroup").click();
+                    }
+
+                    element("lookupGroupId").value = "";
+
+                    await loadMyGroups();
+
+                    showMessage("You have left the group.");
+
+                    return;
+                }
 
                 showMessage("Member removed successfully.");
 

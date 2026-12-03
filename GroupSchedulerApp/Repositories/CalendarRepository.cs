@@ -114,7 +114,8 @@ public class CalendarRepository
                     events.Add(new CalendarEvent
                     {
                         Id = blockNumber,
-                        Title = "Personal Commitment",
+                        BlockId = block.BlockId,
+                        Title = block.Title ?? "Personal Commitment",
                         EventType = "Busy",
                         Start = block.Start,
                         End = block.End,
@@ -228,7 +229,7 @@ public class CalendarRepository
     }
 
     // Check participant availability before editing events.
-    private static bool HasConflict(
+    internal static bool HasConflict(
         AppData data,
         HashSet<int> memberIds,
         DateTime start,

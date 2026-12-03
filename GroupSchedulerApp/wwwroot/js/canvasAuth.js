@@ -31,14 +31,56 @@ export async function initializeCanvasAuth() {
     try {
         const status = await getCanvasStatus();
 
+        const previousFallback = element("canvasFallback");
+
+        if (previousFallback) {
+            previousFallback.remove();
+        }
+
         if (!status.configured) {
             statusText.textContent =
-                "Canvas integration is awaiting configuration.";
+                "Direct Canvas sign-in is unavailable at this institution. " +
+                "You can still import a calendar file or enter your class schedule manually.";
 
-            loginButton.disabled = true;
+            loginButton.hidden = true;
             logoutButton.hidden = true;
 
+            if (courseButton) {
+                courseButton.hidden = true;
+            }
+
+            const courseList = element("canvasCourseList");
+
+            if (courseList) {
+                courseList.replaceChildren();
+            }
+
+            const fallback = document.createElement("div");
+
+            fallback.id = "canvasFallback";
+            fallback.className = "button-group canvas-fallback";
+
+            const importLink = document.createElement("a");
+
+            importLink.href = "schedule.html#importCalendar";
+            importLink.className = "btn";
+            importLink.textContent = "Import Calendar";
+
+            const manualLink = document.createElement("a");
+
+            manualLink.href = "schedule.html#manualClasses";
+            manualLink.className = "btn btn-secondary";
+            manualLink.textContent = "Enter Classes Manually";
+
+            fallback.append(importLink, manualLink);
+
+            statusText.insertAdjacentElement("afterend", fallback);
+
             return;
+        }
+
+        if (courseButton) {
+            courseButton.hidden = false;
         }
 
         if (status.connected) {

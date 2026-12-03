@@ -23,6 +23,7 @@ public static class ScheduleImporter
         var inEvent = false;
         string? startValue = null, endValue = null;
         var startIsDate = false;
+        string? eventTitle = null;
         var skip = false;
 
         foreach (var line in lines)
@@ -30,6 +31,7 @@ public static class ScheduleImporter
             if (line.Equals("BEGIN:VEVENT", StringComparison.OrdinalIgnoreCase))
             {
                 inEvent = true;
+                eventTitle = null;
                 startValue = null;
                 endValue = null;
                 startIsDate = false;
@@ -52,7 +54,14 @@ public static class ScheduleImporter
 
                     // Skip events with no length.
                     if (end > start)
-                        blocks.Add(new TimeBlock { Start = start, End = end });
+                        blocks.Add(new TimeBlock
+                        {
+                            Title = string.IsNullOrWhiteSpace(eventTitle)
+                                ? "Imported Event"
+                                : eventTitle,
+                            Start = start,
+                            End = end
+                        });
                 }
 
                 inEvent = false;
@@ -72,6 +81,15 @@ public static class ScheduleImporter
 
             switch (name)
             {
+                case "SUMMARY":
+                    eventTitle = value
+                        .Replace("\\,", ",")
+                        .Replace("\\;", ";")
+                        .Replace("\\n", " ")
+                        .Replace("\\N", " ")
+                        .Trim();
+                    break;
+
                 case "DTSTART":
                     startValue = value;
                     startIsDate = value.Length == 8;

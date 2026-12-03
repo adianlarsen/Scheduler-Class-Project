@@ -1,6 +1,7 @@
 // Group availability and meeting scheduling.
 
 import {
+    setupGroupSelectors,
     get,
     post,
     element,
@@ -18,71 +19,204 @@ import {
 fillInput("availabilityGroupId", getGroupId());
 fillInput("meetingGroupId", getGroupId());
 
-// Display available time blocks.
-function displayAvailability(result, minMinutes) {
+// Divide available time into fixed-length meeting slots.
+function* generateMeetingSlots(blocks, minutes) {
+    const duration = minutes * 60000;
+
+    for (const block of blocks) {
+        let start = Math.ceil(
+            new Date(block.start).getTime() / 60000
+        ) * 60000;
+
+        const end = new Date(block.end).getTime();
+
+        // Only return complete meeting slots.
+        while (start + duration <= end) {
+            yield {
+                start: new Date(start),
+                end: new Date(start + duration)
+            };
+
+            start += duration;
+        }
+    }
+}
+
+// Display individual meeting options.
+function displayAvailability(result, minutes) {
     const container = element("availabilityResults");
 
     container.replaceChildren();
 
     const blocks = result.freeBlocks ?? [];
 
-    if (blocks.length === 0) {
+    const slots = generateMeetingSlots(blocks, minutes);
+
+    let next = slots.next();
+
+    if (next.done) {
         const message = document.createElement("p");
 
         message.className = "empty-state";
-        message.textContent = "No common availability was found.";
+
+        message.textContent =
+            `No available ${minutes}-minute meetings found.`;
 
         container.appendChild(message);
 
         return;
     }
 
-    for (const block of blocks) {
-        const template = element("availabilityTemplate");
+    // Display a maximum of 12 options at a time.
+    function showMore() {
+        const previousButton = element("showMoreMeetings");
 
-        const item = template.content.cloneNode(true);
+        if (previousButton) {
+            previousButton.remove();
+        }
 
-        const start = new Date(block.start);
-        const end = new Date(block.end);
+        let displayed = 0;
 
-        const duration = Math.round(
-            (end - start) / 60000
-        );
+        while (!next.done && displayed < 12) {
+            const slot = next.value;
 
-        item.querySelector(".available-date").textContent =
-            start.toLocaleDateString();
+            const template = element("availabilityTemplate");
 
-        item.querySelector(".available-time").textContent =
-            `${formatDate(block.start)} - ${formatDate(block.end)} ` +
-            `(${duration} minutes)`;
+            const item = template.content.cloneNode(true);
 
-        const button = item.querySelector(".select-time");
-
-        button.addEventListener("click", () => {
-            // Default to the requested meeting duration.
-            const meetingEnd = new Date(
-                start.getTime() + minMinutes * 60000
+            const date = slot.start.toLocaleDateString(
+                "en-US",
+                {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric"
+                }
             );
 
-            element("meetingGroupId").value = result.groupId;
+            const timeOptions = {
+                hour: "numeric",
+                minute: "2-digit"
+            };
 
-            element("meetingStart").value =
-                toDateTimeInput(start);
+            const startTime = slot.start.toLocaleTimeString(
+                "en-US",
+                timeOptions
+            );
 
-            element("meetingEnd").value =
-                toDateTimeInput(
-                    meetingEnd <= end ? meetingEnd : end
+            const endTime = slot.end.toLocaleTimeString(
+                "en-US",
+                timeOptions
+            );
+
+            item.querySelector(".available-date").textContent =
+                date;
+
+            const sameDay =
+                slot.start.toDateString() === slot.end.toDateString();
+
+            const endLabel = sameDay
+                ? endTime
+                : `${slot.end.toLocaleDateString()} ${endTime}`;
+
+            item.querySelector(".available-time").textContent =
+                `${startTime} – ${endLabel} (${minutes} minutes)`;
+
+            const button = item.querySelector(".select-time");
+
+            button.addEventListener("click", () => {
+                element("meetingGroupId").value =
+                    result.groupId;
+
+                element("meetingStart").value =
+                    toDateTimeInput(slot.start);
+
+                element("meetingEnd").value =
+                    toDateTimeInput(slot.end);
+
+                element("meetingForm").scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                element("meetingTitle").focus();
+
+                showMessage(
+                    `${minutes}-minute meeting selected.`
                 );
+            });
 
-            element("meetingTitle").focus();
+            container.appendChild(item);
 
-            showMessage(
-                "Time selected. Enter a meeting title and confirm the times."
-            );
-        });
+            displayed++;
 
-        container.appendChild(item);
+            next = slots.next();
+        }
+
+        // Allow the user to retrieve additional results.
+        if (!next.done) {
+            const moreButton = document.createElement("button");
+
+            moreButton.type = "button";
+            moreButton.id = "showMoreMeetings";
+            moreButton.className = "btn btn-secondary";
+
+            moreButton.textContent = "Show More Times";
+
+            moreButton.addEventListener("click", showMore);
+
+            container.appendChild(moreButton);
+        }
     }
+
+    showMore();
+}
+
+// Calculate the meeting end time automatically.
+function updateMeetingEnd() {
+    const start = element("meetingStart").value;
+
+    const minutes = Number(element("minMinutes").value);
+
+    if (!start || !Number.isInteger(minutes) || minutes < 1) {
+        element("meetingEnd").value = "";
+        return;
+    }
+
+    const end = new Date(
+        new Date(start).getTime() + minutes * 60000
+    );
+
+    if (Number.isNaN(end.getTime())) {
+        element("meetingEnd").value = "";
+        return;
+    }
+
+    element("meetingEnd").value = toDateTimeInput(end);
+}
+
+// End time is determined by the requested meeting length.
+element("meetingEnd").readOnly = true;
+
+element("meetingStart").addEventListener(
+    "input",
+    updateMeetingEnd
+);
+
+// Clear outdated suggestions when the duration changes.
+element("minMinutes").addEventListener("input", () => {
+    updateMeetingEnd();
+
+    element("availabilityResults").textContent =
+        "Search again using the new meeting length.";
+});
+
+// Clear previous results when changing search dates.
+for (const id of ["availabilityStart", "availabilityEnd"]) {
+    element(id).addEventListener("input", () => {
+        element("availabilityResults").textContent =
+            "Search again using the new date range.";
+    });
 }
 
 // Search for common availability.
@@ -133,7 +267,9 @@ handleForm("availabilityForm", async () => {
     }
 
     showMessage(
-        `${result.freeBlocks.length} available time blocks found.`
+        result.freeBlocks.length
+            ? `Showing available ${minMinutes}-minute meetings.`
+            : `No ${minMinutes}-minute meetings available.`
     );
 });
 
@@ -142,6 +278,14 @@ handleForm("meetingForm", async form => {
     const groupId = readId("meetingGroupId");
 
     const title = element("meetingTitle").value.trim();
+
+    const minutes = Number(element("minMinutes").value);
+
+    if (!Number.isInteger(minutes) || minutes < 1) {
+        throw new Error("Enter a valid meeting length.");
+    }
+
+    updateMeetingEnd();
 
     const start = element("meetingStart").value;
     const end = element("meetingEnd").value;
@@ -182,3 +326,53 @@ handleForm("meetingForm", async form => {
 
     showMessage("Meeting scheduled successfully.");
 });
+
+
+// Initialize meeting group dropdowns.
+async function initializeMeetings() {
+    await setupGroupSelectors([
+        "availabilityGroupId",
+        "meetingGroupId"
+    ]);
+
+    // Keep both group selections synchronized.
+    for (const id of [
+        "availabilityGroupId",
+        "meetingGroupId"
+    ]) {
+        element(id).addEventListener("change", () => {
+            const selected = Number(element(id).value);
+
+            if (!selected) {
+                return;
+            }
+
+            setGroupId(selected);
+
+            element("availabilityGroupId").value = selected;
+            element("meetingGroupId").value = selected;
+
+            element("availabilityResults").textContent =
+                "Run a search for the selected group.";
+
+            element("meetingConfirmation").hidden = true;
+        });
+    }
+
+    // Use a date selected from the calendar.
+    const parameters = new URLSearchParams(
+        window.location.search
+    );
+
+    const date = parameters.get("date");
+
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        element("availabilityStart").value = date + "T08:00";
+        element("availabilityEnd").value = date + "T17:00";
+
+        element("meetingStart").value = date + "T09:00";
+        updateMeetingEnd();
+    }
+}
+
+initializeMeetings();

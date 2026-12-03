@@ -1,6 +1,7 @@
 // Schedule management and Canvas course integration.
 
 import {
+    applyCurrentProfile,
     get,
     post,
     element,
@@ -18,7 +19,7 @@ import {
 } from "./canvasAuth.js";
 
 // Automatically populate the selected scheduler user.
-fillInput("scheduleUserId", getUserId());
+applyCurrentProfile(["scheduleUserId"]);
 
 // =========================================
 // CANVAS COURSE RETRIEVAL
@@ -146,8 +147,38 @@ element("loadCanvasCourses").addEventListener(
 // CALENDAR FILE IMPORT
 // =========================================
 
-// Read an uploaded ICS calendar file.
-handleForm("importScheduleForm", async form => {
+// Hold the current calendar preview until confirmed.
+let pendingCalendar = null;
+let previewVersion = 0;
+
+// Clear an existing preview.
+function clearCalendarPreview() {
+    previewVersion++;
+
+    pendingCalendar = null;
+
+    element("calendarPreview").hidden = true;
+    element("previewEvents").replaceChildren();
+    element("previewSummary").textContent = "";
+}
+
+// Clear the preview if a different calendar is selected.
+element("calendarFile").addEventListener(
+    "change",
+    clearCalendarPreview
+);
+
+element("scheduleUserId").addEventListener(
+    "input",
+    clearCalendarPreview
+);
+
+// Preview a calendar before saving it.
+handleForm("importScheduleForm", async () => {
+    clearCalendarPreview();
+
+    const version = previewVersion;
+
     const userId = readId("scheduleUserId");
 
     const file = element("calendarFile").files[0];
@@ -157,38 +188,170 @@ handleForm("importScheduleForm", async form => {
     }
 
     if (!file.name.toLowerCase().endsWith(".ics")) {
-        throw new Error("Select a valid .ics calendar file.");
+        throw new Error("Select an .ics calendar file.");
+    }
+
+    if (file.size > 5000000) {
+        throw new Error("Calendar files must be 5 MB or smaller.");
     }
 
     const content = await file.text();
 
     if (!content.trim()) {
-        throw new Error("The calendar file is empty.");
+        throw new Error("The selected calendar is empty.");
     }
 
-    // Importing replaces existing busy blocks.
-    const confirmed = confirm(
-        `Replace all existing busy times for user ${userId} ` +
-        "with this calendar?"
-    );
-
-    if (!confirmed) {
-        return;
+    if (!content.toUpperCase().includes("BEGIN:VCALENDAR")) {
+        throw new Error("This file is not a valid iCalendar file.");
     }
 
-    const schedule = await post("/schedules/import", {
+    const result = await post("/schedules/import/preview", {
         userId: userId,
         busyBlocks: null,
         icsContent: content
     });
 
-    form.reset();
+    if (version !== previewVersion) {
+        return;
+    }
 
-    showMessage(
-        `Calendar imported. ` +
-        `${schedule.busyBlocks.length} busy blocks saved.`
-    );
+    pendingCalendar = {
+        userId: userId,
+        content: content
+    };
+
+    element("calendarPreview").hidden = false;
+
+    element("previewSummary").textContent =
+        `${result.total} events detected. ` +
+        `${result.newEvents} new events and ` +
+        `${result.duplicates} duplicates.`;
+
+    const container = element("previewEvents");
+
+    container.replaceChildren();
+
+    // Display imported event information.
+    for (const event of result.events) {
+        const row = document.createElement("div");
+
+        row.className = "preview-event";
+
+        const title = document.createElement("strong");
+
+        title.textContent = event.title;
+
+        const date = document.createElement("p");
+
+        date.textContent =
+            `${new Date(event.start).toLocaleString()} – ` +
+            `${new Date(event.end).toLocaleString()}`;
+
+        const status = document.createElement("span");
+
+        status.className = event.duplicate
+            ? "preview-duplicate"
+            : "preview-new";
+
+        status.textContent = event.duplicate
+            ? "Already scheduled"
+            : "New event";
+
+        row.append(title, date, status);
+
+        container.appendChild(row);
+    }
+
+    element("confirmCalendarImport").disabled =
+        result.newEvents === 0;
+
+    element("calendarPreview").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+    if (result.newEvents === 0) {
+        showMessage(
+            "All detected events are already scheduled.",
+            "info"
+        );
+    } else {
+        showMessage(
+            "Review the calendar events before confirming.",
+            "info"
+        );
+    }
 });
+
+// Confirm and save the imported events.
+element("confirmCalendarImport").addEventListener(
+    "click",
+    async () => {
+        if (!pendingCalendar) {
+            return;
+        }
+
+        const button = element("confirmCalendarImport");
+
+        const preview = pendingCalendar;
+
+        button.disabled = true;
+        button.textContent = "Importing...";
+
+        element("calendarFile").disabled = true;
+        element("cancelCalendarImport").disabled = true;
+
+        try {
+            if (readId("scheduleUserId") !== preview.userId) {
+                throw new Error(
+                    "The selected profile changed. Preview again."
+                );
+            }
+
+            const result = await post(
+                "/schedules/import/merge",
+                {
+                    userId: preview.userId,
+                    busyBlocks: null,
+                    icsContent: preview.content
+                }
+            );
+
+            clearCalendarPreview();
+
+            element("importScheduleForm").reset();
+
+            showMessage(
+                `Imported ${result.added} events. ` +
+                `Skipped ${result.skipped} duplicates. ` +
+                `${result.total} total commitments saved.`
+            );
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Confirm Import";
+
+            element("calendarFile").disabled = false;
+            element("cancelCalendarImport").disabled = false;
+        }
+    }
+);
+
+// Cancel an import without modifying the schedule.
+element("cancelCalendarImport").addEventListener(
+    "click",
+    () => {
+        clearCalendarPreview();
+
+        element("importScheduleForm").reset();
+
+        showMessage(
+            "Calendar import canceled. Your schedule was unchanged.",
+            "info"
+        );
+    }
+);
 
 // =========================================
 // DYNAMIC FORM ENTRIES
@@ -347,61 +510,29 @@ handleForm("classTimesForm", async form => {
 // MANUAL BUSY TIMES
 // =========================================
 
-// Add another manual busy time.
-element("addBusyBlock").addEventListener("click", () => {
-    duplicateEntry(
-        "busyBlockEntries",
-        ".busy-block",
-        "Remove Time"
-    );
-});
-
-// Submit manually entered busy blocks.
+// Save a single commitment without replacing the schedule.
 handleForm("busyBlockForm", async form => {
     const userId = readId("scheduleUserId");
 
-    const entries = document.querySelectorAll(".busy-block");
+    const title = element("busyTitle").value.trim();
+    const start = element("busyStart").value;
+    const end = element("busyEnd").value;
 
-    const busyBlocks = [];
-
-    for (const entry of entries) {
-        const start = entry.querySelector(
-            '[name="start"]'
-        ).value;
-
-        const end = entry.querySelector(
-            '[name="end"]'
-        ).value;
-
-        validateTimeRange(start, end);
-
-        busyBlocks.push({
-            start: start,
-            end: end
-        });
+    if (!title) {
+        throw new Error("Enter a commitment name.");
     }
 
-    // Confirm replacement of existing schedule information.
-    const confirmed = confirm(
-        `Replace all existing busy times for user ${userId}, ` +
-        "including saved class meetings, with the entered times?"
-    );
+    validateTimeRange(start, end);
 
-    if (!confirmed) {
-        return;
-    }
-
-    await post("/schedules/import", {
-        userId: userId,
-        busyBlocks: busyBlocks,
-        icsContent: null
+    await post(`/schedules/user/${userId}/blocks`, {
+        title: title,
+        start: start,
+        end: end
     });
 
     form.reset();
 
-    resetEntries(".busy-block");
-
-    showMessage("Busy times saved successfully.");
+    showMessage(`"${title}" added to your calendar.`);
 });
 
 // =========================================

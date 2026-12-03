@@ -22,7 +22,7 @@ async function request(endpoint, method = "GET", body = null) {
     try {
         response = await fetch(API_BASE + endpoint, options);
     } catch {
-        throw new Error("Unable to connect to the server.");
+        throw new Error("Unable to connect to the server. Check your connection and try again.");
     }
 
     // Some endpoints return an empty response.
@@ -38,21 +38,50 @@ async function request(endpoint, method = "GET", body = null) {
         }
     }
 
-    // Handle unsuccessful responses.
+    // Display understandable API errors.
     if (!response.ok) {
-        let message = `Request failed (${response.status}).`;
+        const messages = {
+            400: "Please check the information you entered.",
+            401: "Please sign in before continuing.",
+            403: "You do not have permission to perform this action.",
+            404: "The requested item could not be found.",
+            409: "This action conflicts with existing information.",
+            422: "Some information is invalid. Please review your entries.",
+            429: "Too many requests. Please wait and try again.",
+            500: "An unexpected server error occurred. Please try again.",
+            502: "An external service could not be reached.",
+            503: "This service is temporarily unavailable.",
+            504: "The request took too long. Please try again."
+        };
 
-        if (typeof data === "string") {
-            message = data;
-        } else if (data?.errors) {
-            message = Object.values(data.errors).flat().join(" ");
-        } else if (data?.detail) {
-            message = data.detail;
-        } else if (data?.title) {
-            message = data.title;
+        let message = messages[response.status]
+            ?? `Request failed (${response.status}).`;
+
+        // Preserve helpful backend validation messages.
+        if (response.status < 500) {
+            if (data?.errors && typeof data.errors === "object") {
+                message = Object.values(data.errors)
+                    .flat()
+                    .join(" ") || message;
+            } else if (typeof data?.detail === "string") {
+                message = data.detail;
+            } else if (typeof data?.message === "string") {
+                message = data.message;
+            } else if (
+                typeof data === "string" &&
+                data.trim() &&
+                data.length < 400 &&
+                !data.trim().startsWith("<")
+            ) {
+                message = data;
+            } else if (typeof data?.title === "string") {
+                message = data.title;
+            }
         }
 
-        throw new Error(message);
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
     }
 
     return data;
@@ -85,16 +114,50 @@ export function element(id) {
 
 // Display a success or error message.
 export function showMessage(message, type = "success") {
-    const box = element("message");
+    let box = element("message");
 
     if (!box) {
+        const container = document.querySelector("main");
+
+        if (!container) {
+            console.warn(message);
+            return;
+        }
+
+        box = document.createElement("div");
+        box.id = "message";
+        container.prepend(box);
+    }
+
+    const allowedTypes = ["success", "error", "info"];
+
+    if (!allowedTypes.includes(type)) {
+        type = "info";
+    }
+
+    box.setAttribute(
+        "role",
+        type === "error" ? "alert" : "status"
+    );
+
+    box.setAttribute(
+        "aria-live",
+        type === "error" ? "assertive" : "polite"
+    );
+
+    box.className = `message ${type}`;
+    box.textContent = message ?? "";
+
+    if (!message) {
         return;
     }
 
-    box.textContent = message;
-    box.className = `message ${type}`;
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
     box.scrollIntoView({
-        behavior: "smooth",
+        behavior: reducedMotion ? "instant" : "smooth",
         block: "nearest"
     });
 }
@@ -250,4 +313,110 @@ export function handleForm(id, callback) {
             }
         }
     });
+}
+
+
+// Send a PUT request to update existing information.
+export function put(endpoint, data) {
+    return request(endpoint, "PUT", data);
+}
+
+// Remove a previously selected group.
+export function clearGroup() {
+    sessionStorage.removeItem("groupId");
+}
+
+// Replace manual group ID inputs with group selectors.
+// Manual entry remains available when no profile is loaded.
+export async function setupGroupSelectors(ids) {
+    const userId = getUserId();
+
+    if (!userId) {
+        return [];
+    }
+
+    try {
+        const groups = await get(`/users/${userId}/groups`);
+
+        if (!groups.length) {
+            showMessage(
+                "Join or create a group to access group features.",
+                "info"
+            );
+
+            return [];
+        }
+
+        const savedGroup = getGroupId();
+
+        const selected = groups.some(g => g.id === savedGroup)
+            ? savedGroup
+            : groups[0].id;
+
+        for (const id of ids) {
+            const original = element(id);
+
+            if (!original) {
+                continue;
+            }
+
+            const select = document.createElement("select");
+
+            select.id = id;
+            select.name = original.name || "groupId";
+            select.required = true;
+
+            for (const group of groups) {
+                const option = document.createElement("option");
+
+                option.value = group.id;
+
+                option.textContent =
+                    `${group.name} (${group.memberCount} members)`;
+
+                option.defaultSelected = group.id === selected;
+
+                select.appendChild(option);
+            }
+
+            select.value = String(selected);
+
+            const label = document.querySelector(
+                `label[for="${id}"]`
+            );
+
+            if (label) {
+                label.textContent = "Group";
+            }
+
+            original.replaceWith(select);
+        }
+
+        setGroupId(selected);
+
+        return groups;
+    } catch (error) {
+        showMessage(error.message, "error");
+
+        return [];
+    }
+}
+
+// Fill profile inputs using the currently selected profile.
+export function applyCurrentProfile(ids) {
+    const userId = getUserId();
+
+    if (!userId) {
+        return;
+    }
+
+    for (const id of ids) {
+        const input = element(id);
+
+        if (input) {
+            input.value = userId;
+            input.defaultValue = String(userId);
+            input.readOnly = true;
+        }
+    }
 }

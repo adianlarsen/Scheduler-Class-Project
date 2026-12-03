@@ -135,7 +135,27 @@
 
         <section class="card section-spacing">
 
-            <h2 id="selectedDate">Selected Day</h2>
+            <div class="card-header">
+
+                <h2 id="selectedDate">Selected Day</h2>
+
+                <div class="button-group">
+
+                    <button type="button"
+                            id="addCalendarEvent"
+                            class="btn">
+                        Add Commitment
+                    </button>
+
+                    <button type="button"
+                            id="scheduleCalendarMeeting"
+                            class="btn btn-secondary">
+                        Schedule Meeting
+                    </button>
+
+                </div>
+
+            </div>
 
             <div id="dayEvents"></div>
 
@@ -154,11 +174,11 @@
 
             <form id="editEventForm">
 
-                <h2>Edit Event</h2>
+                <h2 id="editorHeading">Edit Event</h2>
 
                 <div class="form-group" id="titleField">
 
-                    <label for="editTitle">Meeting Title</label>
+                    <label for="editTitle">Event Title</label>
 
                     <input type="text" id="editTitle">
 

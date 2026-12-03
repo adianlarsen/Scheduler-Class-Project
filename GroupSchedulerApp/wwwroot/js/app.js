@@ -1,3 +1,8 @@
+import {
+    loadDashboard,
+    clearDashboard
+} from "./dashboard.js";
+
 // Dashboard and user profile management.
 
 import {
@@ -32,6 +37,8 @@ function displayUser(user) {
     }
 
     setUserId(user.id);
+
+    loadDashboard(user);
 }
 
 // Create a new scheduler profile.
@@ -81,6 +88,8 @@ element("switchUser").addEventListener("click", async () => {
     try {
         // Remove the current Canvas connection.
         await disconnectCanvas();
+
+        clearDashboard();
 
         // Clear stored scheduler information.
         clearProfile();

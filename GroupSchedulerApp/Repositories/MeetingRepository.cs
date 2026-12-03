@@ -20,6 +20,24 @@ public class MeetingRepository
             if (!data.Groups.Any(g => g.Id == meeting.GroupId))
                 throw new ArgumentException("The group does not exist.");
 
+            var people = data.Groups
+                .Single(g => g.Id == meeting.GroupId)
+                .Members
+                .Select(m => m.Id)
+                .ToHashSet();
+
+            if (CalendarRepository.HasConflict(
+                data,
+                people,
+                meeting.Start,
+                meeting.End,
+                excludedMeetingId: meeting.Id))
+            {
+                throw new InvalidOperationException(
+                    "Meeting time is already booked."
+                );
+            }
+
             Meeting saved;
 
             if (meeting.Id == 0)
@@ -69,6 +87,18 @@ public class MeetingRepository
 
             if (members.Count != memberIds.Count)
                 throw new ArgumentException("One or more users do not exist.");
+
+            if (CalendarRepository.HasConflict(
+                data,
+                memberIds,
+                session.Start,
+                session.End,
+                excludedSessionId: session.Id))
+            {
+                throw new InvalidOperationException(
+                    "Work session time is already booked."
+                );
+            }
 
             WorkSession saved;
 
@@ -137,4 +167,40 @@ public class MeetingRepository
                 .ToList();
         });
     }
+
+    // Retrieve meetings affecting selected participants
+    // across all groups they belong to.
+    public List<Meeting> ForMembers(IEnumerable<int> memberIds)
+    {
+        var people = memberIds.ToHashSet();
+
+        return _store.Read(data =>
+        {
+            var groupIds = data.Groups
+                .Where(g => g.Members.Any(
+                    m => people.Contains(m.Id)))
+                .Select(g => g.Id)
+                .ToHashSet();
+
+            return data.Meetings
+                .Where(m => groupIds.Contains(m.GroupId))
+                .OrderBy(m => m.Start)
+                .ToList();
+        });
+    }
+
+    // Retrieve meetings affecting any member of a group.
+    public List<Meeting> ForGroupMembers(int groupId)
+    {
+        var memberIds = _store.Read(data =>
+            data.Groups
+                .Where(g => g.Id == groupId)
+                .SelectMany(g => g.Members)
+                .Select(m => m.Id)
+                .ToList()
+        );
+
+        return ForMembers(memberIds);
+    }
+
 }
