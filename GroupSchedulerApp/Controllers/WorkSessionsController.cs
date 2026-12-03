@@ -63,7 +63,8 @@ public class WorkSessionsController : ControllerBase
         if (memberIds.Any(id => !groupMemberIds.Contains(id)))
             return BadRequest("Work session members must belong to the group.");
 
-        // The time must be free for every chosen member and not overlap a group meeting.
+        // The time must be free for every chosen member: no busy time in their schedules,
+        // no group meeting, and no other work session they are already part of.
         var schedules = _schedules.FindByGroup(group.Id) ?? new List<Schedule>();
 
         var busyByMember = schedules
@@ -75,6 +76,13 @@ public class WorkSessionsController : ControllerBase
             .Select(m => new TimeBlock { Start = m.Start, End = m.End })
             .ToList());
 
+        // Work sessions already booked for these members also take up their time.
+        busyByMember.Add(_tasks.FindByGroup(group.Id)
+            .SelectMany(t => _meetings.FindWorkSessionsByTask(t.Id))
+            .Where(w => w.Members.Any(m => memberIds.Contains(m.Id)))
+            .Select(w => new TimeBlock { Start = w.Start, End = w.End })
+            .ToList());
+
         var range = new TimeBlock { Start = request.Start, End = request.End };
         var free = SchedulesController.FindCommonAvailability(busyByMember, range);
 
@@ -83,7 +91,7 @@ public class WorkSessionsController : ControllerBase
             && free[0].End == range.End;
 
         if (!fits)
-            return Conflict("The selected time is not free for every member.");
+            return Conflict("The selected time overlaps a schedule, meeting, or work session for one of the members.");
 
         try
         {
