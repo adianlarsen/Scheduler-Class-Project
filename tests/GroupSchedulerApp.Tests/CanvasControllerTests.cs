@@ -90,14 +90,19 @@ public class CanvasControllerTests
     }
 
     [Fact]
-    public async Task GetCourses_Returns502WhenACourseIsMissingFields()
+    public async Task GetCourses_SkipsCoursesThatAreMissingFields()
     {
         // Canvas can return restricted courses that have an id but no name.
         var controller = CreateController(
-            HttpStatusCode.OK, "[{\"id\":5}]", Configured());
+            HttpStatusCode.OK,
+            "[{\"id\":5},{\"id\":6,\"name\":\"Databases\",\"course_code\":\"CS 3810\"}]",
+            Configured());
 
         var result = await controller.GetCourses(CancellationToken.None);
 
-        Assert.Equal(502, Assert.IsType<ObjectResult>(result).StatusCode);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var courses = Assert.IsType<List<CanvasCourse>>(ok.Value);
+        var course = Assert.Single(courses);
+        Assert.Equal(6L, course.CanvasCourseId);
     }
 }
