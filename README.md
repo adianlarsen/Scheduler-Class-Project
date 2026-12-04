@@ -139,3 +139,28 @@ we would like to add are:
 - Meeting reminders
 - Google Calendar integration
 - Hosting the website so students can access it from different devices
+
+
+## Team Contributions
+
+### Adian Larsen
+
+- Developed the frontend using HTML, CSS, and JavaScript.
+- Connected the frontend to the backend API.
+- Implemented scheduling, meeting availability, and calendar functionality.
+- Implemented Canvas OAuth integration and alternative scheduling options.
+- Worked on data storage and automated testing.
+- Updated the README and coordinated team development.
+
+### Jace Nielson
+
+- Developed backend functionality for groups, tasks, and work sessions.
+- Implemented schedule file importing and Canvas course retrieval.
+- Worked on data storage and project configuration.
+- Created automated tests for backend functionality.
+- Responsible for additional automated testing and user testing.
+
+### Ben Seamons
+
+- Originally responsible for designing and developing the frontend.
+- Frontend development and integration were ultimately completed by Adian, with Jace handling testing.
